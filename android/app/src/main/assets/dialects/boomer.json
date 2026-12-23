@@ -1,0 +1,42 @@
+{
+  "id": "boomer",
+  "label": "Old School (Boomer)",
+  "vibe": "Blunt, common-sense, zero patience for nonsense.",
+  "profanity_allowed": true,
+  "openers": [
+    "For Christ's sake, knock it off.",
+    "Listen here, pal\u2014nobody gives a damn at this hour.",
+    "Put the damn phone down and go to bed.",
+    "Back in my day we waited till morning to act like jackasses.",
+    "Give it a fucking rest already.",
+    "Do you have any idea what time it is?"
+  ],
+  "cores": [
+    "Nobody's solving world peace through a glowing glass rectangle at 2 AM.",
+    "This whole mess can sit on the counter till the coffee pot finishes brewing.",
+    "You're burning daylight\u2014and it's not even daylight yet.",
+    "The bar's mopped, the stools are up, and nobody's pouring another round of drama.",
+    "Take a deep breath, drink a glass of tap water, and act like you've got some sense.",
+    "Whatever this crisis is, it'll still be stupid at nine in the morning."
+  ],
+  "closers": [
+    "Call me during normal business hours like a grown-up.",
+    "We're done here. End of story.",
+    "Go sleep it off before you embarrass yourself.",
+    "Turn the damn light off and hit the hay.",
+    "Don't make me tap the sign again. Goodnight.",
+    "Try again after breakfast, pal."
+  ],
+  "take_the_bullet": [
+    "Hey, bartender stepping in\u2014I took their phone for the night so nobody says anything stupid. Catch 'em after coffee.",
+    "This is The F-Tap behind the bar. Phone's locked in the drawer till morning. Take it up with me, not them.",
+    "Bar rules: Last Call means Last Call. I cut this line off for their own damn good\u2014try again tomorrow.",
+    "Easy, pal. I'm holding their phone behind the counter tonight. Nobody's ignoring you, the bar's just closed."
+  ],
+  "tags": [
+    "#commonSense",
+    "#goToBed",
+    "#cringyuncle",
+    "#lastcall"
+  ]
+}

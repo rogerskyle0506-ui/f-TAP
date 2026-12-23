@@ -1,0 +1,39 @@
+name: Weekly Slang & Hashtag Scout (OTA)
+
+on:
+  schedule:
+    # Runs every Sunday at 04:00 UTC
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-slang-pack:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Weekly Slang Scout (< 20KB JSON, Rule #1 enforced)
+        run: |
+          python -c "import sys; sys.path.insert(0, 'shared/scripts'); import slang_scout; slang_scout.build_weekly_pack(allow_network=True)"
+
+      - name: Commit Updated Weekly slang_ota.json
+        run: |
+          git config user.name "The F-Tap Slang Scout"
+          git config user.email "actions@users.noreply.github.com"
+          git add shared/assets/dialects/slang_ota.json
+          if git diff --staged --quiet; then
+            echo "No slang pack changes this week."
+          else
+            git commit -m "chore(slang-scout): weekly OTA slang & hashtag refresh"
+            git push
+          fi

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Permits local Wi-Fi cleartext HTTP to personal Home PC Ollama (:11434) & LM Studio (:1234) -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
