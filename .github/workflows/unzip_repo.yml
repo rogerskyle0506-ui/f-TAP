@@ -20,7 +20,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
         with:
           token: ${{ secrets.WORKFLOW_PAT || github.token }}
 
@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Pick requested zip or auto-detect the newest .zip file in repo root
+          # Pick requested zip or auto-detect the .zip file in repo root
           ZIP_TARGET="${INPUT_ZIP:-}"
           if [ -z "$ZIP_TARGET" ] || [ ! -f "$ZIP_TARGET" ]; then
             ZIP_TARGET=$(ls -1t *.zip 2>/dev/null | head -n 1 || true)
@@ -45,17 +45,18 @@ jobs:
           echo "Unzipping $ZIP_TARGET into repository root (leaving $ZIP_TARGET in place)..."
 
           if [ "$HAS_WORKFLOW_PAT" = "true" ]; then
+            # Full extraction including .github/workflows/*
             unzip -o "$ZIP_TARGET" -d .
           else
             # GitHub's default GITHUB_TOKEN cannot push changes to .github/workflows/*.
-            # Extract all project files directly into their folders, and place
+            # Extract all project files directly into their exact folders, and place
             # the zip's workflow files into workflows_ready/ so the push succeeds cleanly.
             unzip -o "$ZIP_TARGET" -x ".github/workflows/*" -d .
 
             if unzip -Z1 "$ZIP_TARGET" | grep -q "^\.github/workflows/"; then
               mkdir -p workflows_ready
               unzip -o -j "$ZIP_TARGET" ".github/workflows/*" -d workflows_ready
-              echo "NOTE: Placed workflow files into workflows_ready/ (move them into .github/workflows/)."
+              echo "NOTE: Placed build_apk.yml & slang_scout.yml into workflows_ready/ (default GITHUB_TOKEN cannot push directly to .github/workflows/)."
             fi
           fi
 
