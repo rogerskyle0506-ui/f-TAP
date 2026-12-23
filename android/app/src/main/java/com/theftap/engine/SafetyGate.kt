@@ -13,7 +13,7 @@ import com.theftap.model.SafetyVerdict
 object SafetyGate {
 
     private val violenceThreatPatterns = listOf(
-        Regex("""\b(i\s*(am\s*going|gonna|will|'ll)\s*(kill|murder|shoot|stab|beat\s*to\s*death)\s*(you|him|her|them|everyone))\b""", RegexOption.IGNORE_CASE),
+        Regex("""\b(i(?:\s+am|'m)\s+(?:going\s+to|gonna)|i\s*(?:gonna|will|'ll))\s+(kill|murder|shoot|stab|beat\s+to\s+death)\s+(you|him|her|them|everyone)\b""", RegexOption.IGNORE_CASE),
         Regex("""\b(go\s*kill\s*yourself|kys|bomb\s*(the|your|a)\s*(house|school|building|office))\b""", RegexOption.IGNORE_CASE),
         Regex("""\b(slit\s*(your|their|his|her)\s*throat|put\s*a\s*bullet\s*in\s*(you|your|them))\b""", RegexOption.IGNORE_CASE)
     )
