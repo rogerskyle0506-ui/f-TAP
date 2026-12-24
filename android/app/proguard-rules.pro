@@ -1,0 +1,50 @@
+# f-TAP Production R8 Hardening Rules (AGP 9 / Compose / Lifecycle / Coroutines safe)
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,AnnotationDefault
+
+# Keep all Android entry points & ViewModels (never stripped or renamed by R8)
+-keep class com.theftap.FTapApplication { *; }
+-keep class com.theftap.MainActivity { *; }
+-keep class com.theftap.SobrietyAlarmActivity { *; }
+-keep class com.theftap.CaughtRedHandedActivity { *; }
+-keep class com.theftap.viewmodel.** { *; }
+-keep class * extends androidx.lifecycle.ViewModel {
+    public <init>(...);
+}
+-keep class * extends androidx.lifecycle.AndroidViewModel {
+    public <init>(android.app.Application);
+}
+
+# Keep models, services, and all enums used with valueOf/entries/EnumMap
+-keep class com.theftap.model.** { *; }
+-keep class com.theftap.service.** { *; }
+-keep class com.theftap.data.SecureKeyVault { *; }
+-keep class com.theftap.engine.LegalTab { *; }
+-keep class com.theftap.engine.BartenderPose { *; }
+-keep class com.theftap.engine.StageReactionType { *; }
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+# Keep Kotlin Coroutines MainDispatcher & ServiceLoader classes
+-keep class kotlinx.coroutines.** { *; }
+-dontwarn kotlinx.coroutines.**
+
+# Preserve offline ML Kit OCR & Google Play Services Tasks
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.gms.**
+
+# Optional reflection-detected Chip-AI & LiteRT-LM hooks
+-dontwarn com.google.mlkit.genai.**
+-dontwarn com.google.ai.edge.litertlm.**
+
+# Strip debug logging bytecode from release builds
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+    public static int e(...);
+}
