@@ -30,10 +30,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Gradle 8.10.2
+      - name: Set up Gradle 9.9.4
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.10.2'
+          gradle-version: '9.9.4'
 
       - name: Decode Release Keystore (if GitHub Secrets are configured)
         id: signing
@@ -71,18 +71,18 @@ jobs:
         if: steps.signing.outputs.signed == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: f-TAP-v1.0.5-SIGNED-release-apk
+          name: f-TAP-v1.0.6-SIGNED-release-apk
           path: android/app/build/outputs/apk/release/*.apk
 
       - name: Upload Unsigned Release APK (Add Keystore Secrets to Sign)
         if: steps.signing.outputs.signed != 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: f-TAP-v1.0.5-unsigned-release-apk
+          name: f-TAP-v1.0.6-unsigned-release-apk
           path: android/app/build/outputs/apk/release/*.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: f-TAP-v1.0.5-debug-apk
+          name: f-TAP-v1.0.6-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk

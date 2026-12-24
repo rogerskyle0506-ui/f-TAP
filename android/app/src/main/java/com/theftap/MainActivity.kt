@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
                     onToggleShameMode = viewModel::setShameModeEnabled,
                     onToggleAutoOpenBar = viewModel::setAutoOpenBarOnPass,
                     onTestSobrietyAlarmNow = {
-                        startActivity(Intent(this, SobrietyAlarmActivity::class.java))
+                        startActivity(Intent(this@MainActivity, SobrietyAlarmActivity::class.java))
                     },
                     onOpenExactAlarmSettings = { openExactAlarmSettings() },
                     onToggleRecordConfession = { handleConfessionMicTap() },
@@ -202,7 +202,7 @@ class MainActivity : ComponentActivity() {
                     onToggleScreenshotProtection = { enabled ->
                         viewModel.setScreenshotProtectionEnabled(enabled)
                         Toast.makeText(
-                            this,
+                            this@MainActivity,
                             if (enabled) "Screenshot Shield LOCKED (FLAG_SECURE ON)" else "Testing Mode: Screenshots ALLOWED",
                             Toast.LENGTH_SHORT
                         ).show()
