@@ -6,7 +6,7 @@ on:
       zip_file:
         description: 'ZIP filename in repo root (leave blank to auto-detect newest .zip)'
         required: false
-        default: 'the-f-tap-phase8.zip'
+        default: 'f-TAP-v1.0.3-complete.zip'
   push:
     paths:
       - '*.zip'
