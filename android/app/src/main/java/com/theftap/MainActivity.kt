@@ -1,0 +1,446 @@
+package com.theftap
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.role.RoleManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
+import com.theftap.engine.ChaosScorer
+import com.theftap.engine.DailyBroadsheetEngine
+import com.theftap.engine.LegalTab
+import com.theftap.ui.screens.CaughtRedHandedOverlay
+import com.theftap.ui.screens.LegalDocumentScreen
+import com.theftap.service.SobrietyAlarmController
+import com.theftap.ui.screens.TavernMasterLayout
+import com.theftap.ui.theme.TheFTapTheme
+import com.theftap.viewmodel.TavernViewModel
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: TavernViewModel by viewModels {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return TavernViewModel(application) as T
+            }
+        }
+    }
+    private var screenCaptureCallback: Any? = null
+    private var captureCallbackRegistered: Boolean = false
+    private var screenRecordingCallback: java.util.function.Consumer<Int>? = null
+
+    private val notificationPermLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            viewModel.refreshPermissions()
+        }
+
+    private val recordAudioPermLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            viewModel.refreshPermissions()
+            if (granted) {
+                viewModel.toggleRecordConfession()
+            }
+        }
+
+    private val contactsPermLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            viewModel.refreshPermissions()
+        }
+
+    private val callScreeningRoleLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            viewModel.refreshPermissions()
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // HARD PRIVACY LOCK: Pure black screen on screenshots, recordings, & recent apps peek
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            screenCaptureCallback = Api34ScreenCaptureBridge.createCallback {
+                if (viewModel.uiState.value.screenshotProtectionEnabled) {
+                    ChaosScorer.triggerScreenshotTrapFlash()
+                }
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            screenRecordingCallback = Api35ScreenRecordBridge.createCallback {
+                if (viewModel.uiState.value.screenshotProtectionEnabled) {
+                    ChaosScorer.triggerScreenshotTrapFlash()
+                }
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val hasNotifPerm = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!hasNotifPerm) {
+                notificationPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        handleShareIntent(intent)
+
+        setContent {
+            TheFTapTheme {
+                val state by viewModel.uiState.collectAsState()
+
+                LaunchedEffect(state.screenshotProtectionEnabled) {
+                    if (state.screenshotProtectionEnabled) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        syncScreenCaptureRegistration(true)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        syncScreenCaptureRegistration(false)
+                    }
+                }
+                val photoPicker = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.PickVisualMedia()
+                ) { uri ->
+                    if (uri != null) {
+                        viewModel.processDropInScreenshot(uri, "Uploaded Screenshot")
+                    }
+                }
+                val modelPicker = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) {
+                        viewModel.importLiteRtModel(uri)
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                if (!state.legalAccepted || state.showLegalModal) {
+                    LegalDocumentScreen(
+                        isFirstLaunchGate = !state.legalAccepted,
+                        initialTab = state.legalInitialTab,
+                        onAccept = viewModel::acceptLegalTerms,
+                        onClose = viewModel::closeLegalSheet
+                    )
+                } else {
+                TavernMasterLayout(
+                    state = state,
+                    onSelectTab = viewModel::selectTab,
+                    onSelectCharacter = viewModel::selectCharacter,
+                    onSelectDialect = viewModel::selectDialect,
+                    onToggleLastCall = viewModel::cycleLastCallMode,
+                    onPourFreshLine = viewModel::pourFreshLine,
+                    onAddVip = viewModel::addVip,
+                    onRemoveVip = viewModel::removeVip,
+                    onAddSafeWord = viewModel::addSafeWord,
+                    onRemoveSafeWord = viewModel::removeSafeWord,
+                    onToggleEmergencyRepeat = viewModel::setEmergencyRepeatBypass,
+                    onWipeTab = viewModel::wipeRamTab,
+                    onOpenListenerSettings = {
+                        runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                    },
+                    onOpenDndSettings = {
+                        runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                    },
+                    onRequestBatteryWhitelist = { requestBatteryOptimizationBypass() },
+                    onRequestCallScreeningRole = { requestCallScreeningRole() },
+                    onRequestContactsPermission = {
+                        contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
+                    },
+                    onToggleAlarmEnabled = viewModel::setAlarmEnabled,
+                    onAdjustAlarmTime = viewModel::adjustAlarmTime,
+                    onSetPresetAlarmTime = viewModel::setPresetAlarmTime,
+                    onSelectDifficulty = viewModel::setSobrietyDifficulty,
+                    onToggleShameMode = viewModel::setShameModeEnabled,
+                    onToggleAutoOpenBar = viewModel::setAutoOpenBarOnPass,
+                    onReturnToActiveAlarm = {
+                        if (SobrietyAlarmController.isRinging.value) {
+                            startActivity(SobrietyAlarmController.buildReturnIntent(this@MainActivity))
+                        }
+                    },
+                    onOpenExactAlarmSettings = { openExactAlarmSettings() },
+                    onToggleRecordConfession = { handleConfessionMicTap() },
+                    onPlayOrStopConfession = viewModel::togglePlayConfession,
+                    onDeleteConfession = viewModel::deleteConfession,
+                    onBurnAllConfessions = viewModel::burnAllConfessions,
+                    onDropInDraftChange = viewModel::updateDropInDraft,
+                    onAnalyzeDropIn = {
+                        viewModel.processDropInText(state.dropInDraft, "Manual Drop-In")
+                    },
+                    onPickScreenshot = {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onSelectBulletScenario = viewModel::selectBulletScenario,
+                    onBulletTargetChange = viewModel::updateBulletTarget,
+                    onRollTakeTheBullet = viewModel::rollTakeTheBullet,
+                    onSelectWingmanTier = viewModel::selectWingmanTier,
+                    onWingmanTargetChange = viewModel::updateWingmanTarget,
+                    onRollWingman = viewModel::rollWingmanExcuse,
+                    onCopyText = { copyToClipboard(it) },
+                    onShareText = { sharePlainText(it) },
+                    onSendDirectShadeReply = viewModel::sendDirectShadeReply,
+                    onSlangUrlChange = viewModel::updateSlangOtaUrl,
+                    onSyncWeeklySlang = viewModel::syncWeeklySlang,
+                    onResetSlangCache = viewModel::resetSlangCache,
+                    onToggleMorningBriefingTts = viewModel::toggleMorningBriefingTts,
+                    onComplaintDraftChange = viewModel::updateComplaintDraft,
+                    onShredComplaint = viewModel::shredComplaint,
+                    onSelectAiPreference = viewModel::selectAiPreference,
+                    onHomePcUrlChange = viewModel::updateHomePcBridgeUrl,
+                    onHomePcModelChange = viewModel::updateHomePcModelName,
+                    onHomePcApiKeyChange = viewModel::updateHomePcApiKey,
+                    onApplyBridgePreset = viewModel::applyBridgePreset,
+                    onPingHomePcBridge = viewModel::pingHomePcBridge,
+                    onRefreshDeviceAi = viewModel::refreshDeviceAiHardware,
+                    onImportLiteRtModel = { modelPicker.launch(arrayOf("*/*")) },
+                    onSelectLiteRtModel = viewModel::selectLiteRtModel,
+                    onClearLiteRtVault = viewModel::clearLiteRtVault,
+                    onTapBartenderStage = viewModel::onTapBartenderStage,
+                    onOpenTerms = { viewModel.openLegalSheet(LegalTab.TERMS) },
+                    onOpenPrivacy = { viewModel.openLegalSheet(LegalTab.PRIVACY) },
+                    onSelectTtsEngine = viewModel::selectTtsEngine,
+                    onOpenSystemVoices = viewModel::openSystemVoiceSettings,
+                    onToggleScreenshotProtection = { enabled ->
+                        viewModel.setScreenshotProtectionEnabled(enabled)
+                        Toast.makeText(
+                            this@MainActivity,
+                            if (enabled) "Screenshot Shield LOCKED (FLAG_SECURE ON)" else "Testing Mode: Screenshots ALLOWED",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+                }
+
+                // Automatic 5-second pure #000000 No-Snitching overlay when any screenshot/capture is caught
+                if (state.caughtRedHanded) {
+                    val attempt = state.chaos.screenshotTrapCount.coerceAtLeast(1)
+                    val callout = DailyBroadsheetEngine.antiKarenCallout(state.selectedCharacter, attempt)
+                    CaughtRedHandedOverlay(
+                        character = state.selectedCharacter,
+                        attemptNumber = attempt,
+                        calloutText = callout,
+                        durationMs = 5_000L,
+                        onDismiss = viewModel::dismissCaughtRedHanded
+                    )
+                }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ChaosScorer.setAppForeground(true)
+        viewModel.refreshPermissions()
+        viewModel.reloadConfessions()
+        // If an alarm is actively ringing, bounce straight back to the Sobriety Lock screen!
+        if (SobrietyAlarmController.isRinging.value) {
+            startActivity(SobrietyAlarmController.buildReturnIntent(this))
+        }
+    }
+
+    override fun onPause() {
+        ChaosScorer.setAppForeground(false)
+        super.onPause()
+    }
+
+
+    private fun syncScreenCaptureRegistration(shouldRegister: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        val cb = screenCaptureCallback ?: return
+        if (shouldRegister && !captureCallbackRegistered) {
+            if (Api34ScreenCaptureBridge.register(this, cb)) {
+                captureCallbackRegistered = true
+            }
+        } else if (!shouldRegister && captureCallbackRegistered) {
+            Api34ScreenCaptureBridge.unregister(this, cb)
+            captureCallbackRegistered = false
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        syncScreenCaptureRegistration(viewModel.uiState.value.screenshotProtectionEnabled)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            screenRecordingCallback?.let { cb ->
+                if (Api35ScreenRecordBridge.registerAndCheckVisible(this, cb) &&
+                    viewModel.uiState.value.screenshotProtectionEnabled
+                ) {
+                    ChaosScorer.triggerScreenshotTrapFlash()
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        syncScreenCaptureRegistration(false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            screenRecordingCallback?.let { cb ->
+                Api35ScreenRecordBridge.unregister(this, cb)
+            }
+        }
+        super.onStop()
+    }
+
+    private fun copyToClipboard(text: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("The F-Tap Reply", text))
+        Toast.makeText(this, "Copied to clipboard!", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun sharePlainText(text: String) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        runCatching { startActivity(Intent.createChooser(intent, "Send via The F-Tap")) }
+    }
+
+    private fun handleConfessionMicTap() {
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            viewModel.toggleRecordConfession()
+        } else {
+            recordAudioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = Uri.parse("package:$packageName")
+                })
+            }
+        }
+    }
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val mime = intent.type.orEmpty()
+        when {
+            mime.startsWith("text/") -> {
+                val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(4_000)
+                if (!sharedText.isNullOrBlank()) {
+                    viewModel.processDropInText(sharedText, "Shared Text Drop-In")
+                }
+            }
+            mime.startsWith("image/") -> {
+                val imageUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                val safeScheme = imageUri?.scheme?.lowercase()
+                if (imageUri != null && (safeScheme == "content" || safeScheme == "android.resource")) {
+                    viewModel.processDropInScreenshot(imageUri, "Shared Screenshot OCR")
+                }
+            }
+        }
+    }
+
+
+    private fun requestCallScreeningRole() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val rm = getSystemService(Context.ROLE_SERVICE) as? RoleManager
+            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && !rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) {
+                runCatching {
+                    callScreeningRoleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
+                }.onFailure {
+                    Toast.makeText(this, "Open Android Default Apps -> Caller ID & spam app -> The F-Tap", Toast.LENGTH_LONG).show()
+                }
+                return
+            }
+        }
+        Toast.makeText(this, "Call Screening is active or requires Android 10+.", Toast.LENGTH_SHORT).show()
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun requestBatteryOptimizationBypass() {
+        runCatching {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(intent)
+        }
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+private object Api34ScreenCaptureBridge {
+    fun createCallback(onCaptured: () -> Unit): Any =
+        Activity.ScreenCaptureCallback { onCaptured() }
+
+    fun register(activity: Activity, callback: Any): Boolean = runCatching {
+        val cb = callback as? Activity.ScreenCaptureCallback ?: return false
+        activity.registerScreenCaptureCallback(activity.mainExecutor, cb)
+        true
+    }.getOrDefault(false)
+
+    fun unregister(activity: Activity, callback: Any) {
+        runCatching {
+            val cb = callback as? Activity.ScreenCaptureCallback ?: return
+            activity.unregisterScreenCaptureCallback(cb)
+        }
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+private object Api35ScreenRecordBridge {
+    fun createCallback(onVisible: () -> Unit): java.util.function.Consumer<Int> =
+        java.util.function.Consumer { state ->
+            if (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE) {
+                onVisible()
+            }
+        }
+
+    fun registerAndCheckVisible(activity: Activity, callback: java.util.function.Consumer<Int>): Boolean = runCatching {
+        val state = activity.windowManager.addScreenRecordingCallback(activity.mainExecutor, callback)
+        state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+    }.getOrDefault(false)
+
+    fun unregister(activity: Activity, callback: java.util.function.Consumer<Int>) {
+        runCatching { activity.windowManager.removeScreenRecordingCallback(callback) }
+    }
+}
