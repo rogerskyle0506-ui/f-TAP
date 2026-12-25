@@ -1,76 +1,80 @@
 name: Unzip Repo Archive
 
 on:
-  workflow_dispatch:
-    inputs:
-      zip_file:
-        description: 'ZIP filename in repo root (leave blank to auto-detect newest .zip)'
-        required: false
-        default: 'f-TAP-v1.0.3-complete.zip'
   push:
+    branches: [ main, master ]
     paths:
       - '*.zip'
+  workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
-  unzip-into-repo:
+  unzip-and-trigger:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v6
         with:
           token: ${{ secrets.WORKFLOW_PAT || github.token }}
+          fetch-depth: 0
 
-      - name: Locate and unzip archive (keeping ZIP intact)
-        env:
-          INPUT_ZIP: ${{ github.event.inputs.zip_file }}
-          HAS_WORKFLOW_PAT: ${{ secrets.WORKFLOW_PAT != '' }}
+      - name: Extract Latest ZIP Archive (Preserving clean_repo.yml)
+        id: extract
         run: |
           set -euo pipefail
 
-          # Pick requested zip or auto-detect the .zip file in repo root
-          ZIP_TARGET="${INPUT_ZIP:-}"
-          if [ -z "$ZIP_TARGET" ] || [ ! -f "$ZIP_TARGET" ]; then
-            ZIP_TARGET=$(ls -1t *.zip 2>/dev/null | head -n 1 || true)
+          ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No .zip archive found in repository root. Skipping extraction."
+            echo "extracted=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
-          if [ -z "$ZIP_TARGET" ] || [ ! -f "$ZIP_TARGET" ]; then
-            echo "ERROR: No .zip file found in the repository root."
-            exit 1
+          echo "Extracting archive: $ZIP_FILE"
+
+          # Back up manual clean_repo.yml if present so it is never lost
+          if [ -f ".github/workflows/clean_repo.yml" ]; then
+            cp ".github/workflows/clean_repo.yml" "$RUNNER_TEMP/clean_repo.yml.bak"
           fi
 
-          echo "Unzipping $ZIP_TARGET into repository root (leaving $ZIP_TARGET in place)..."
+          unzip -oq "$ZIP_FILE" -d .
+          rm -f *.zip
 
-          if [ "$HAS_WORKFLOW_PAT" = "true" ]; then
-            # Full extraction including .github/workflows/*
-            unzip -o "$ZIP_TARGET" -d .
-          else
-            # GitHub's default GITHUB_TOKEN cannot push changes to .github/workflows/*.
-            # Extract all project files directly into their exact folders, and place
-            # the zip's workflow files into workflows_ready/ so the push succeeds cleanly.
-            unzip -o "$ZIP_TARGET" -x ".github/workflows/*" -d .
-
-            if unzip -Z1 "$ZIP_TARGET" | grep -q "^\.github/workflows/"; then
-              mkdir -p workflows_ready
-              unzip -o -j "$ZIP_TARGET" ".github/workflows/*" -d workflows_ready
-              echo "NOTE: Placed build_apk.yml & slang_scout.yml into workflows_ready/ (default GITHUB_TOKEN cannot push directly to .github/workflows/)."
-            fi
+          # Ensure clean_repo.yml remains intact
+          if [ -f "$RUNNER_TEMP/clean_repo.yml.bak" ] && [ ! -f ".github/workflows/clean_repo.yml" ]; then
+            mkdir -p .github/workflows
+            cp "$RUNNER_TEMP/clean_repo.yml.bak" ".github/workflows/clean_repo.yml"
           fi
 
-      - name: Commit and push extracted files
+          echo "extracted=true" >> "$GITHUB_OUTPUT"
+          echo "zip_name=$ZIP_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Commit & Push Extracted Files
+        if: steps.extract.outputs.extracted == 'true'
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -A
-
-          if git diff --staged --quiet; then
-            echo "Everything is already extracted and up to date."
-            exit 0
+          if git diff --cached --quiet; then
+            echo "No repository changes after unzip."
+          else
+            git commit -m "chore: extract ${{ steps.extract.outputs.zip_name }} [skip ci]"
+            git push origin HEAD
           fi
 
-          git commit -m "chore: unzip repository files into folders [skip ci]"
-          git push
+      - name: Trigger Step 2 — Weekly Slang Scout Workflow
+        if: steps.extract.outputs.extracted == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.WORKFLOW_PAT || github.token }}
+        run: |
+          set -euo pipefail
+          # Brief pause so GitHub indexes any newly unpacked workflow files before dispatch
+          sleep 5
+          echo "Dispatching slang_scout.yml on branch $GITHUB_REF_NAME..."
+          gh workflow run slang_scout.yml --ref "$GITHUB_REF_NAME"
