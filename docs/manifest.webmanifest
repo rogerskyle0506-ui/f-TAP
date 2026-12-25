@@ -1,0 +1,17 @@
+{
+  "name": "The F-Tap \u2014 Privacy Bouncer & Comedy Tavern",
+  "short_name": "The F-Tap",
+  "description": "100% local, zero-account privacy bouncer, sobriety alarm & 6-bartender comedy tavern.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#120C08",
+  "theme_color": "#120C08",
+  "icons": [
+    {
+      "src": "./assets/ic_the_f_tap.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
