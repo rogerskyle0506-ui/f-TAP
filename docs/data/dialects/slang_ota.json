@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-23T16:41:21.255152+00:00",
+  "updated_utc": "2026-12-25T22:25:50.270625+00:00",
   "version": 202651,
   "profanity_allowed": true,
   "trending_hashtags": [
@@ -12,7 +12,11 @@
     "#cooked",
     "#delulu",
     "#notmycircus",
-    "#takethebullet"
+    "#takethebullet",
+    "#argot",
+    "#befool",
+    "#cant",
+    "#cod"
   ],
   "slang_injections": {
     "boomer": [
