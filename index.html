@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The F-Tap — Privacy Bouncer, Sobriety Alarm &amp; 6-Bartender Tavern</title>
+  <meta name="description" content="100% local, zero-account Android privacy bouncer with Last Call Do Not Disturb, Call Screening, 3-Step Sobriety Alarm, and 6 photorealistic animated bartenders including Clean Mode." />
+  <meta name="theme-color" content="#120C08" />
+  <link rel="manifest" href="./docs/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./docs/assets/ic_the_f_tap.png" />
+  <link rel="stylesheet" href="./docs/styles.css" />
+</head>
+<body>
+  <div class="backdrop-scrim">
+    <main class="app-shell">
+
+      <!-- Top Tavern Header -->
+      <header class="top-header">
+        <div class="brand-lockup">
+          <img id="brand-icon" class="brand-icon" alt="The F-Tap icon" />
+          <div>
+            <div class="brand-title">THE F-TAP</div>
+            <div class="brand-sub">100% Local • Zero Cloud • Live Web Companion</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <a id="header-apk-btn" class="apk-pill" href="https://github.com/rogerskyle0506-ui/f-TAP/actions/workflows/build_apk.yml" target="_blank" rel="noopener">
+            Get Android APK
+          </a>
+          <img id="cover-badge" class="cover-badge" alt="The Cover Badge" />
+        </div>
+      </header>
+
+      <!-- Navigation Bar -->
+      <nav class="nav-tabs" aria-label="Tavern Sections">
+        <button type="button" class="nav-tab active" data-tab="bar">The Bar</button>
+        <button type="button" class="nav-tab" data-tab="wingman">Wingman</button>
+        <button type="button" class="nav-tab" data-tab="dropin">Drop-In</button>
+        <button type="button" class="nav-tab" data-tab="daily">Daily</button>
+        <button type="button" class="nav-tab" data-tab="android">Android APK</button>
+      </nav>
+
+      <!-- Live 60 FPS Photorealistic Bartender Stage -->
+      <section id="bartender-stage" class="stage-wrapper" title="Tap bartender for signature action pose">
+        <img id="bartender-sprite" class="bartender-sprite" alt="Active animated bartender" />
+        <img id="bar-ledge" class="bar-ledge" alt="" />
+        <img id="whiskey-prop" class="whiskey-prop" alt="Whiskey glass" />
+        <div class="stage-rail-labels">
+          <span id="rail-name" class="rail-name">UNFILTERED</span>
+          <span id="rail-status" class="rail-status">TAP BARTENDER</span>
+        </div>
+      </section>
+
+      <!-- Live Bartender Speech Bubble -->
+      <section class="speech-bubble" aria-live="polite">
+        <img id="speech-avatar" class="speech-avatar" alt="Bartender avatar" />
+        <div>
+          <div id="speech-who" class="speech-who">UNFILTERED</div>
+          <div id="speech-text" class="speech-text">Loading behind the bar...</div>
+        </div>
+      </section>
+
+      <!-- TAB 1: THE BAR -->
+      <section id="panel-bar" class="tab-panel active">
+        <div class="leather-card">
+          <div class="section-label-row">
+            <span class="section-label">Choose Your Bartender (6 Cast)</span>
+            <span id="clean-mode-pill" class="clean-pill hidden">CLEAN MODE • PG</span>
+          </div>
+          <div id="bartender-grid" class="bartender-grid"></div>
+        </div>
+
+        <div class="leather-card">
+          <div class="section-label-row">
+            <span id="dialect-header" class="section-label">Generation Dialect • Rule #1 Open</span>
+          </div>
+          <div id="dialect-row" class="chip-row"></div>
+          <div class="mt-12">
+            <button id="pour-roast-btn" type="button" class="brass-btn">Pour Another 3-Part Roast</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: WINGMAN & TAKE THE BULLET -->
+      <section id="panel-wingman" class="tab-panel">
+        <div class="leather-card">
+          <div class="section-label-row">
+            <span class="section-label">Take The Bullet (Bartender Steps In)</span>
+          </div>
+          <input id="bullet-target" class="tavern-input" type="text" placeholder="Optional sender name (e.g. Dave, Boss)" />
+          <div class="chip-row mt-8">
+            <button type="button" class="chip-btn active" data-scenario="drunk_friend">2 AM Buddy</button>
+            <button type="button" class="chip-btn" data-scenario="needy_coworker">Coworker</button>
+            <button type="button" class="chip-btn" data-scenario="group_chat">Group Chat</button>
+            <button type="button" class="chip-btn" data-scenario="ex_texting">Late-Night Ex</button>
+          </div>
+          <div id="bullet-output" class="output-box mt-12"></div>
+          <div class="row-between mt-12">
+            <button id="roll-bullet-btn" type="button" class="brass-btn" style="flex:1">Roll Bullet Reply</button>
+            <button id="copy-bullet-btn" type="button" class="secondary-btn">Copy</button>
+          </div>
+        </div>
+
+        <div class="leather-card">
+          <div class="section-label-row">
+            <span class="section-label">The Wingman Excuse Generator</span>
+          </div>
+          <input id="wingman-target" class="tavern-input" type="text" placeholder="Optional recipient name" />
+          <div class="chip-row mt-8">
+            <button type="button" class="chip-btn" data-tier="realistic">Realistic</button>
+            <button type="button" class="chip-btn" data-tier="generic">Generic</button>
+            <button type="button" class="chip-btn active" data-tier="unhinged">Unhinged</button>
+          </div>
+          <div id="wingman-output" class="output-box mt-12"></div>
+          <div class="row-between mt-12">
+            <button id="roll-wingman-btn" type="button" class="brass-btn" style="flex:1">Roll Wingman Excuse</button>
+            <button id="copy-wingman-btn" type="button" class="secondary-btn">Copy</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DROP-IN CHAOS SCORER -->
+      <section id="panel-dropin" class="tab-panel">
+        <div class="leather-card">
+          <div class="section-label-row">
+            <span class="section-label">Manual Drop-In Chaos Scorer (100% Local)</span>
+          </div>
+          <p class="muted-sm">Paste any late-night rant or group chat meltdown below. Scored strictly in browser RAM—never leaves your device.</p>
+          <textarea id="dropin-input" class="tavern-textarea mt-8" placeholder="Paste a crazy text thread here... e.g. WHY AREN'T YOU ANSWERING ME??? 😂😂😂😂"></textarea>
+          <div class="mt-12">
+            <button id="dropin-btn" type="button" class="brass-btn">Roast This Text</button>
+          </div>
+          <div id="dropin-result" class="output-box mt-12" style="display:none"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: THE F-TAP DAILY & COMPLAINT SHREDDER -->
+      <section id="panel-daily" class="tab-panel">
+        <article class="broadsheet">
+          <img id="daily-masthead" class="broadsheet-masthead" alt="The F-Tap Daily Masthead" />
+          <div class="broadsheet-body">
+            <div class="broadsheet-meta">
+              <span id="daily-edition-code">VOL. V • NO. 100</span>
+              <span id="daily-date-line">RAM-ONLY</span>
+            </div>
+            <h2 id="daily-headline" class="broadsheet-headline"></h2>
+            <p id="daily-story" class="broadsheet-story"></p>
+            <div id="daily-tags" class="tag-row"></div>
+          </div>
+        </article>
+
+        <div class="leather-card">
+          <div class="section-label-row">
+            <span class="section-label">Voice Briefing &amp; Complaint Shredder</span>
+          </div>
+          <button id="play-tts-btn" type="button" class="brass-btn">Play / Stop Morning Briefing</button>
+          <textarea id="complaint-input" class="tavern-textarea mt-12" placeholder="Vent a petty complaint to crumple &amp; file straight into the trash..."></textarea>
+          <div class="mt-8">
+            <button id="shred-btn" type="button" class="brass-btn">Crumple &amp; File In Trash</button>
+          </div>
+          <div id="complaint-result" class="output-box mt-12" style="display:none"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ANDROID APK & FULL FEATURE BREAKDOWN -->
+      <section id="panel-android" class="tab-panel">
+        <div class="leather-card">
+          <div class="section-label-row">
+            <span class="section-label">Full Android App (v1.1 • Signed Release APK)</span>
+          </div>
+          <p class="muted-sm">This GitHub Pages companion runs the comedy cast, Clean Mode, Wingman, Drop-In, and Daily paper right in your browser. Install the native Android APK to unlock system-level call &amp; text blackout:</p>
+
+          <div class="feature-grid mt-12">
+            <div class="feature-item">
+              <h3>Total-Silence DND</h3>
+              <p>Last Call locks Android Do Not Disturb automatically with zero f-TAP popup spam—only VIPs, Safe Words &amp; 3× repeats break through.</p>
+            </div>
+            <div class="feature-item">
+              <h3>Red Rope Call Bouncer</h3>
+              <p>Native CallScreeningService blocks non-VIP phone calls silently while letting whitelisted contacts &amp; 3× emergencies ring through DND.</p>
+            </div>
+            <div class="feature-item">
+              <h3>3-Step Sobriety Alarm</h3>
+              <p>Reverse Math, Reaction Tap &amp; Steady-Hand Balance check with Shame Mode lockouts—impossible to sleep through or lose in the background.</p>
+            </div>
+            <div class="feature-item">
+              <h3>Offline OCR &amp; 3-Tier AI</h3>
+              <p>On-device ML Kit screenshot OCR, Home PC Ollama/LM Studio bridge, AES-256-GCM Keystore API encryption &amp; FLAG_SECURE screenshot shield.</p>
+            </div>
+          </div>
+
+          <div class="mt-12">
+            <a id="android-apk-btn" class="apk-pill" style="width:100%;justify-content:center;padding:14px;" href="https://github.com/rogerskyle0506-ui/f-TAP/actions/workflows/build_apk.yml" target="_blank" rel="noopener">
+              Download Signed f-TAP-v1.1.apk
+            </a>
+          </div>
+          <p id="apk-release-note" class="muted-sm mt-8" style="text-align:center"></p>
+        </div>
+      </section>
+
+      <footer>
+        <p><strong>THE F-TAP</strong> • 100% Local, Zero-Account, RAM-Only • Built by <a href="https://github.com/rogerskyle0506-ui/f-TAP" target="_blank" rel="noopener">Rabbit Productions</a></p>
+        <p class="mt-8">
+          <a href="./docs/privacy.html">Privacy Policy</a> &nbsp;•&nbsp;
+          <a href="./docs/terms.html">Terms of Service &amp; House Rules</a> &nbsp;•&nbsp;
+          <a href="https://github.com/rogerskyle0506-ui/f-TAP" target="_blank" rel="noopener">GitHub Repo</a>
+        </p>
+      </footer>
+
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>window.FTAP_BASE = "./docs/";</script>
+  <script src="./docs/app.js"></script>
+</body>
+</html>
