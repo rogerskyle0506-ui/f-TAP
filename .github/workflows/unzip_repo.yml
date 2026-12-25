@@ -84,7 +84,7 @@ jobs:
             git push origin HEAD
           fi
 
-      - name: Trigger Step 2 — Weekly Slang Scout Workflow
+      - name: Run Weekly Slang Scout
         if: steps.extract.outputs.extracted == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
