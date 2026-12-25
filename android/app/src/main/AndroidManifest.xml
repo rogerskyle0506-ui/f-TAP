@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Notifications, DND Bypass, Exact Alarms, Lock-Screen Alarm & Boot Persistence -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
+    <!-- Local-Only Barstool Confessions Voice Recorder -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Android 14+ Anti-Karen Screenshot Detection -->
+    <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
+
+    <!-- Optional: Weekly Slang OTA & Home PC Bridge (Local Wi-Fi Ollama / LM Studio) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:name=".FTapApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@style/Theme.TheFTap"
+        tools:targetApi="35">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.TheFTap">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Android 15+ AutomaticZenRule configuration target for Last Call DND -->
+            <intent-filter>
+                <action android:name="android.app.action.AUTOMATIC_ZEN_RULE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <!-- Native Share Drop-In (Text Messages / Copied Rants) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- Native Share Drop-In (Screenshots -> On-Device OCR) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- Full-Screen Lock-Screen Sobriety Alarm (DND Bypass, stays inside app task so it can never be orphaned) -->
+        <activity
+            android:name=".SobrietyAlarmActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.TheFTap" />
+
+        <!-- Standalone Pure-Black FLAG_SECURE Anti-Karen Trap Screen -->
+        <activity
+            android:name=".CaughtRedHandedActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.TheFTap" />
+
+        <!-- Blackout Engine + RemoteInput Direct-Reply Capture -->
+        <service
+            android:name=".service.BlackoutService"
+            android:exported="true"
+            android:label="@string/service_blackout_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+
+        <!-- Red Rope Call Bouncer (blocks non-VIP calls during Last Call, rings VIP/3x through DND) -->
+        <service
+            android:name=".service.BlackoutCallScreeningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
+        <!-- Quick Settings Pull-Down Tile for Instant Last Call -->
+        <service
+            android:name=".service.LastCallTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_last_call"
+            android:label="@string/tile_last_call_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Lock-Screen Sobriety Alarm & Boot Reschedule Receiver -->
+        <receiver
+            android:name=".service.AlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.theftap.ACTION_TRIGGER_SOBRIETY_ALARM" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- One-Tap Shade Direct Reply (Take the Bullet / Wingman via RemoteInput) -->
+        <receiver
+            android:name=".service.ShadeReplyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.theftap.ACTION_SHADE_TAKE_BULLET" />
+                <action android:name="com.theftap.ACTION_SHADE_WINGMAN" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+</manifest>

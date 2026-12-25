@@ -11,9 +11,19 @@ permissions:
   contents: write
   actions: write
 
+concurrency:
+  group: ftap-unzip-repo
+  cancel-in-progress: false
+
 jobs:
   unzip-and-trigger:
     runs-on: ubuntu-latest
+    # Never re-run on our own extraction/cleanup commit after unpacking the zip
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.actor != 'github-actions[bot]' &&
+       !contains(github.event.head_commit.message, '[skip ci]') &&
+       !startsWith(github.event.head_commit.message, 'chore: extract'))
 
     steps:
       - name: Checkout Repository
@@ -44,7 +54,13 @@ jobs:
           unzip -oq "$ZIP_FILE" -d .
           rm -f *.zip
 
-          # Ensure clean_repo.yml remains intact
+          # Remove any duplicate legacy hyphenated unzip-repo.yml so unzip can never fire twice
+          if [ -f ".github/workflows/unzip_repo.yml" ] && [ -f ".github/workflows/unzip-repo.yml" ]; then
+            echo "Removing duplicate .github/workflows/unzip-repo.yml..."
+            rm -f ".github/workflows/unzip-repo.yml"
+          fi
+
+          # Ensure manual clean_repo.yml remains intact
           if [ -f "$RUNNER_TEMP/clean_repo.yml.bak" ] && [ ! -f ".github/workflows/clean_repo.yml" ]; then
             mkdir -p .github/workflows
             cp "$RUNNER_TEMP/clean_repo.yml.bak" ".github/workflows/clean_repo.yml"
@@ -71,10 +87,11 @@ jobs:
       - name: Trigger Step 2 — Weekly Slang Scout Workflow
         if: steps.extract.outputs.extracted == 'true'
         env:
-          GH_TOKEN: ${{ secrets.WORKFLOW_PAT || github.token }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # Brief pause so GitHub indexes any newly unpacked workflow files before dispatch
+          # Brief pause so GitHub registers any newly unpacked workflow files before dispatch
           sleep 5
           echo "Dispatching slang_scout.yml on branch $GITHUB_REF_NAME..."
           gh workflow run slang_scout.yml --ref "$GITHUB_REF_NAME"
