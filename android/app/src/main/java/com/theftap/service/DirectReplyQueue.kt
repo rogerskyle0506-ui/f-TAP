@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicLong
  * 100% RAM-ONLY ANDROID REMOTEINPUT DIRECT-REPLY QUEUE
  * Captures ephemeral RemoteInput reply actions from intercepted SMS/WhatsApp/Messenger/Discord
  * notifications, guards against self-reply echo loops, and attaches a compact transparent bartender
- * PNG whenever the target messaging app's RemoteInput accepts `image/png` or `image/*`.
+ * PNG whenever the target messaging app's RemoteInput accepts PNG or wildcard image MIME types.
  */
 object DirectReplyQueue {
 
@@ -92,7 +92,7 @@ object DirectReplyQueue {
      * Dispatches a reply directly into the originating chat app via Android RemoteInput.
      * - Records the outgoing reply in ChaosScorer BEFORE firing so instant MessagingStyle echoes
      *   (like WhatsApp's "You" self-notification) are never mistaken for a new incoming text.
-     * - If the target chat app's RemoteInput allows `image/png` or `image/*`, attaches the compact
+     * - If the target chat app's RemoteInput allows PNG or wildcard image MIME types, attaches the compact
      *   240x300 transparent bartender PNG alongside the text.
      */
     fun sendReply(
