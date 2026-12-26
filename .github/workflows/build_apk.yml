@@ -1,0 +1,250 @@
+name: Build & Release The F-Tap APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Prepare Slang Pack & App Assets
+        run: |
+          pip install --quiet pillow
+          python shared/scripts/slang_scout.py
+          python shared/scripts/build_assets.py
+
+
+      - name: Bundle 100% Offline Neural Voice Engine & Optional Custom Barron Voice
+        env:
+          BARRON_VOICE_URL: ${{ secrets.FTAP_BARRON_VOICE_URL }}
+        run: |
+          set -euo pipefail
+
+          # 1. Fetch official Apache-2.0 sherpa-onnx Android AAR (only ~7-10 MB; never stored in Git)
+          mkdir -p android/app/libs android/app/src/main/assets/voices/default_neural
+          AAR_URL=$(curl -fsSL "https://api.github.com/repos/k2-fsa/sherpa-onnx/releases/latest" \
+            | python -c "import json,sys; d=json.load(sys.stdin); print(next((a['browser_download_url'] for a in d.get('assets',[]) if a.get('name','').endswith('.aar')), ''))" || true)
+          if [ -z "$AAR_URL" ]; then
+            AAR_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.21/sherpa-onnx-1.12.21.aar"
+          fi
+          echo "Downloading sherpa-onnx Android runtime: $AAR_URL"
+          curl -fL --retry 3 -o android/app/libs/sherpa-onnx.aar "$AAR_URL"
+
+          # 2. Fetch Apache-2.0 KittenTTS Nano FP16 (~28 MB, 8 human English voices + espeak-ng-data)
+          KITTEN_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_1-fp16.tar.bz2"
+          echo "Downloading built-in offline human voices: $KITTEN_URL"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/kitten.tar.bz2" "$KITTEN_URL"
+          mkdir -p "$RUNNER_TEMP/kitten_extract"
+          tar -xjf "$RUNNER_TEMP/kitten.tar.bz2" -C "$RUNNER_TEMP/kitten_extract"
+          KITTEN_DIR=$(find "$RUNNER_TEMP/kitten_extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          cp -r "$KITTEN_DIR"/. android/app/src/main/assets/voices/default_neural/
+          rm -rf "$RUNNER_TEMP/kitten.tar.bz2" "$RUNNER_TEMP/kitten_extract"
+          echo "Bundled offline human neural voice assets:"
+          ls -lh android/app/src/main/assets/voices/default_neural/
+
+          # 3. Optional Custom Barron / Donald Trump Voice Pack auto-injection (from GitHub Secret URL or shared/assets/voices/)
+          mkdir -p dist_voices
+          VOICE_SRC=""
+          if [ -n "$BARRON_VOICE_URL" ]; then
+            echo "Fetching custom Orange Barron voice pack from FTAP_BARRON_VOICE_URL..."
+            curl -fL --retry 3 -o "$RUNNER_TEMP/barron_voice_input.zip" "$BARRON_VOICE_URL"
+            VOICE_SRC="$RUNNER_TEMP/barron_voice_input.zip"
+          elif [ -d "shared/assets/voices/orange_barron" ] && [ -n "$(find shared/assets/voices/orange_barron -name '*.onnx' 2>/dev/null)" ]; then
+            VOICE_SRC="shared/assets/voices/orange_barron"
+          fi
+
+          if [ -n "$VOICE_SRC" ]; then
+            pip install --quiet onnx || true
+            python shared/scripts/inject_barron_voice.py \
+              --input "$VOICE_SRC" \
+              --name "The Orange Barron (Custom Offline)" \
+              --out "dist_voices/orange-barron-voice.ftapvoice" \
+              --inject-apk
+            echo "Custom Barron voice baked into APK AND staged at dist_voices/orange-barron-voice.ftapvoice!"
+          else
+            echo "No custom FTAP_BARRON_VOICE_URL set yet — using built-in offline human voices + in-app .ftapvoice importer."
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 9.9.4
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+
+      - name: Decode Release Keystore (if GitHub Secrets are configured)
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.FTAP_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.FTAP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FTAP_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.FTAP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/ftap-release.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "FTAP_KEYSTORE_PATH=$RUNNER_TEMP/ftap-release.jks" >> "$GITHUB_ENV"
+            echo "Release signing ENABLED — building installable signed release APK!"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets not set yet — building unsigned release APK only (GitHub Release publish skipped)."
+          fi
+
+      - name: Run All Unit Tests and Build Signed Release APK
+        working-directory: android
+        env:
+          FTAP_KEYSTORE_PASSWORD: ${{ secrets.FTAP_KEYSTORE_PASSWORD }}
+          FTAP_KEY_ALIAS: ${{ secrets.FTAP_KEY_ALIAS }}
+          FTAP_KEY_PASSWORD: ${{ secrets.FTAP_KEY_PASSWORD }}
+        run: |
+          gradle testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Clean Up Temporary Keystore File
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ftap-release.jks"
+
+      - name: Stage & Rename Release APK (Short Major.Minor Filename, Full Version Inside APK)
+        id: apk_names
+        env:
+          IS_SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          set -euo pipefail
+
+          FULL_VER=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' android/app/build.gradle.kts | head -n 1)
+          VER_CODE=$(sed -n 's/.*versionCode *= *\([0-9][0-9]*\).*/\1/p' android/app/build.gradle.kts | head -n 1)
+          if [ -z "$FULL_VER" ]; then
+            echo "ERROR: Could not read versionName from android/app/build.gradle.kts"
+            exit 1
+          fi
+          SHORT_VER=$(echo "$FULL_VER" | awk -F. '{if (NF>=2) print $1"."$2; else print $1}')
+
+          echo "full_ver=$FULL_VER" >> "$GITHUB_OUTPUT"
+          echo "short_ver=$SHORT_VER" >> "$GITHUB_OUTPUT"
+          echo "ver_code=${VER_CODE:-0}" >> "$GITHUB_OUTPUT"
+
+          rm -rf dist_apks
+          mkdir -p dist_apks/release
+
+          RELEASE_APK=$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)
+          if [ -z "$RELEASE_APK" ]; then
+            echo "ERROR: No release APK found"
+            exit 1
+          fi
+
+          if [ "$IS_SIGNED" = "true" ]; then
+            APK_FILENAME="f-TAP-v${SHORT_VER}.apk"
+          else
+            APK_FILENAME="f-TAP-v${SHORT_VER}-unsigned.apk"
+          fi
+          RELEASE_OUT="dist_apks/release/${APK_FILENAME}"
+          cp "$RELEASE_APK" "$RELEASE_OUT"
+          echo "apk_filename=$APK_FILENAME" >> "$GITHUB_OUTPUT"
+          echo "apk_path=$RELEASE_OUT" >> "$GITHUB_OUTPUT"
+          echo "Staged release APK: $RELEASE_OUT (internal versionName=$FULL_VER, versionCode=${VER_CODE:-0})"
+
+      - name: Publish Signed APK to GitHub Releases & Prune to Latest 2 Releases
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL_VER: ${{ steps.apk_names.outputs.full_ver }}
+          SHORT_VER: ${{ steps.apk_names.outputs.short_ver }}
+          VER_CODE: ${{ steps.apk_names.outputs.ver_code }}
+          APK_FILENAME: ${{ steps.apk_names.outputs.apk_filename }}
+          APK_PATH: ${{ steps.apk_names.outputs.apk_path }}
+        run: |
+          set -euo pipefail
+
+          TAG="v${FULL_VER}"
+          TITLE="The F-Tap v${FULL_VER}"
+          BODY_FILE="$RUNNER_TEMP/release_body.md"
+
+          {
+            echo "# The F-Tap — v${FULL_VER} (Signed Android Release)"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| **Version** | \`v${FULL_VER}\` (Build \`${VER_CODE}\`) |"
+            echo "| **Download File** | \`${APK_FILENAME}\` (Signed Release APK • Android 8+) |"
+            echo "| **Privacy Model** | 100% Free • Local-First • Zero Account • On-Device Only |"
+            echo ""
+            if [ -f "RELEASE_NOTES.md" ]; then
+              cat "RELEASE_NOTES.md"
+            fi
+          } > "$BODY_FILE"
+
+          RELEASE_FILES=("$APK_PATH")
+          if [ -f "dist_voices/orange-barron-voice.ftapvoice" ]; then
+            RELEASE_FILES+=("dist_voices/orange-barron-voice.ftapvoice")
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Updating existing GitHub Release $TAG..."
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$BODY_FILE" --latest
+            gh release upload "$TAG" "${RELEASE_FILES[@]}" --clobber
+          else
+            echo "Creating new GitHub Release $TAG..."
+            gh release create "$TAG" "${RELEASE_FILES[@]}" \
+              --title "$TITLE" \
+              --notes-file "$BODY_FILE" \
+              --latest \
+              --target "$GITHUB_SHA"
+          fi
+
+          # Enforce strict 2-app-release retention while ALWAYS protecting permanent Voices release(s)!
+          OLD_TAGS=$(gh release list --limit 100 --json tagName,createdAt --jq 'map(select(.tagName | ascii_downcase | startswith("voice") | not)) | sort_by(.createdAt) | reverse | .[2:] | .[].tagName')
+          for OLD_TAG in $OLD_TAGS; do
+            if [ -n "$OLD_TAG" ] && [ "$OLD_TAG" != "$TAG" ]; then
+              echo "Pruning old app release & tag (keeping max 2 app releases + Voices untouched): $OLD_TAG"
+              gh release delete "$OLD_TAG" --yes --cleanup-tag || true
+            fi
+          done
+
+      - name: Upload Signed Release APK Artifact
+        if: steps.signing.outputs.signed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: f-TAP-v${{ steps.apk_names.outputs.full_ver }}-SIGNED-release-apk
+          path: dist_apks/release/*.apk
+
+      - name: Upload Unsigned Release APK Artifact (Add Keystore Secrets to Sign & Publish)
+        if: steps.signing.outputs.signed != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: f-TAP-v${{ steps.apk_names.outputs.full_ver }}-unsigned-release-apk
+          path: dist_apks/release/*.apk
+
+      - name: Upload R8 ProGuard Mapping (for Release Crash Symbolication)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: f-TAP-v${{ steps.apk_names.outputs.full_ver }}-r8-mapping
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+
+      - name: Run GitHub Pages Deploy
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo "Dispatching deploy_pages.yml on branch $GITHUB_REF_NAME..."
+          gh workflow run deploy_pages.yml --ref "$GITHUB_REF_NAME"
