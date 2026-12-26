@@ -1,0 +1,72 @@
+name: Optimize Voice Packs (INT8 Speed Boost)
+
+# Manual-only utility: converts 101 MB FP32 voice packs in the `Voices` release to ~30 MB INT8.
+# Cuts download size and RAM usage by ~70% (faster cold load), though FP32 can sometimes run slightly
+# faster per sentence on certain ARM CPUs — test after running if you prefer smaller RAM vs raw CPU speed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimize-voices:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install ONNX & Runtime Quantization Tools
+        run: |
+          pip install --quiet onnx onnxruntime
+
+      - name: Download, Quantize (INT8), Patch Metadata & Repack Voices
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/voices_in" "$RUNNER_TEMP/voices_out"
+
+          gh release download Voices \
+            --pattern "OrangeBarronVoice.zip" \
+            --pattern "GeorgeCarlinVoice.zip" \
+            --dir "$RUNNER_TEMP/voices_in"
+
+          if [ -f "$RUNNER_TEMP/voices_in/OrangeBarronVoice.zip" ]; then
+            echo "Quantizing OrangeBarronVoice.zip to INT8..."
+            python shared/scripts/inject_barron_voice.py \
+              --input "$RUNNER_TEMP/voices_in/OrangeBarronVoice.zip" \
+              --name "The Orange Barron (INT8 Fast)" \
+              --out "$RUNNER_TEMP/voices_out/OrangeBarronVoice.zip" \
+              --quantize-int8
+          fi
+
+          if [ -f "$RUNNER_TEMP/voices_in/GeorgeCarlinVoice.zip" ]; then
+            echo "Quantizing GeorgeCarlinVoice.zip to INT8..."
+            python shared/scripts/inject_barron_voice.py \
+              --input "$RUNNER_TEMP/voices_in/GeorgeCarlinVoice.zip" \
+              --name "George Carlin (INT8 Fast)" \
+              --out "$RUNNER_TEMP/voices_out/GeorgeCarlinVoice.zip" \
+              --quantize-int8
+          fi
+
+          ls -lh "$RUNNER_TEMP/voices_out/"
+
+      - name: Upload Optimized Fast Voice Packs Back to Voices Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release upload Voices \
+            "$RUNNER_TEMP/voices_out/OrangeBarronVoice.zip" \
+            "$RUNNER_TEMP/voices_out/GeorgeCarlinVoice.zip" \
+            --clobber
+          echo "Voices release updated with fast INT8 offline voice packs!"
