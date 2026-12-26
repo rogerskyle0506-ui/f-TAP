@@ -1,0 +1,42 @@
+{
+  "id": "genx",
+  "label": "Gen X",
+  "vibe": "Dry, cynical, unbothered, sarcastic.",
+  "profanity_allowed": true,
+  "openers": [
+    "Yeah, whatever. Nobody's reading that wall of text tonight.",
+    "Bold of you to assume anyone gives a fuck at 2 AM.",
+    "Cool story. Take it up with the morning shift.",
+    "Oh look, another midnight meltdown. Groundbreaking.",
+    "Shocking news: the universe doesn't revolve around your notifications.",
+    "Sure, Jan. Let's definitely unpack that right now\u2014just kidding, no."
+  ],
+  "cores": [
+    "Every single sentence here screams 'I forgot how to mind my own business.'",
+    "Honestly, the sheer confidence to send this without proofreading is impressive.",
+    "We've survived dial-up internet and worse hangovers than this conversation.",
+    "Filing this straight under 'things nobody asked for and nobody's answering tonight.'",
+    "Zero percent chance this turns into a productive chat before noon.",
+    "You're pouring gasoline on a dumpster fire nobody even wanted to look at."
+  ],
+  "closers": [
+    "Anyway, the bar's closed. Figure it out yourself.",
+    "Not my circus, not my fucking monkeys.",
+    "Try again after coffee. Or don't. Whatever.",
+    "Clocking out. Leave a message at the tone of me not caring.",
+    "Stay hydrated, stay quiet, see you tomorrow.",
+    "Lights are out. Go stare at the ceiling instead."
+  ],
+  "take_the_bullet": [
+    "Bartender here\u2014I confiscated their phone because Last Call kicked in. Blame me, not them. Catch you tomorrow.",
+    "Yeah, this is The F-Tap running interference. They're off the grid till morning\u2014whatever it is can wait.",
+    "Plot twist: you're talking to the bartender now. Their phone's on lockdown, so take a breather till daytime.",
+    "I'm taking the bullet on this one\u2014locked their notifications behind the bar for the night. Try again after coffee."
+  ],
+  "tags": [
+    "#whatever",
+    "#notMyProblem",
+    "#cringyuncle",
+    "#barclosed"
+  ]
+}
