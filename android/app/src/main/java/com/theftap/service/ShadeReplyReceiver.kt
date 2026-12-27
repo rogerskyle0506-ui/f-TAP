@@ -57,7 +57,7 @@ class ShadeReplyReceiver : BroadcastReceiver() {
             isAutoReply = true
         )
 
-        val result = DirectReplyQueue.sendReply(appCtx, slotId, message, cfg.character)
+        val result = DirectReplyQueue.sendReply(appCtx, slotId, message, cfg.character, attachCardLinkIfTextOnly = true)
         val confirmText = result.getOrElse { err ->
             "Shade reply couldn't fire: ${err.localizedMessage ?: "chat slot expired"}"
         }

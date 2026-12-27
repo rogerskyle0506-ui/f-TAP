@@ -913,7 +913,7 @@ class TavernViewModel(application: Application) : AndroidViewModel(application) 
             bodyText = replyText,
             isAutoReply = true
         )
-        val res = DirectReplyQueue.sendReply(appCtx, slotId, branded, s.selectedCharacter)
+        val res = DirectReplyQueue.sendReply(appCtx, slotId, branded, s.selectedCharacter, attachCardLinkIfTextOnly = true)
         val status = res.getOrElse { err ->
             "Reply failed: ${err.localizedMessage ?: "expired slot"}"
         }

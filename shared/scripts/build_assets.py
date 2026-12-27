@@ -1299,6 +1299,9 @@ def sync_docs_web_assets():
     for p in sorted(ANDROID_DRAWABLE.iterdir()):
         if p.name.startswith(("bartender_", "avatar_")) or p.name in web_files:
             shutil.copy2(p, docs_assets / p.name)
+        elif p.name.startswith("portrait_card_") and p.suffix == ".png":
+            cid_stem = p.stem.replace("portrait_card_", "")
+            shutil.copy2(p, docs_assets / f"card_{cid_stem}.png")
 
     # Save web-optimized WebP versions of heavy hero textures so GitHub Pages loads fast
     splash_src = ANDROID_DRAWABLE / "bg_tavern_splash.webp"

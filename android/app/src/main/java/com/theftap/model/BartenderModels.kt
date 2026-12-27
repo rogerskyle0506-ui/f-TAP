@@ -111,7 +111,10 @@ enum class BartenderCharacter(
         screenshotRoast = "Unauthorized optical capture detected, sir. Countermeasures engaged and viewport blacked out cleanly.",
         isCleanMode = true,
         badgeEmoji = "💠"
-    )
+    );
+
+    fun bartenderCardUrl(): String =
+        "https://rogerskyle0506-ui.github.io/f-TAP/b/$id.html"
 }
 
 enum class GenerationDialect(

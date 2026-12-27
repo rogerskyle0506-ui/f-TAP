@@ -252,7 +252,8 @@ class BlackoutService : NotificationListenerService() {
                     context = applicationContext,
                     slotId = replySlotId,
                     replyText = outgoingReply,
-                    character = config.character
+                    character = config.character,
+                    attachCardLinkIfTextOnly = (strike == 1)
                 )
                 if (sendRes.isSuccess) {
                     autoRepliedLine = outgoingReply

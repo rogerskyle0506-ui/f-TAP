@@ -501,7 +501,8 @@ object ReplyCombinerCore {
         character: BartenderCharacter,
         senderName: String = "",
         bodyText: String,
-        isAutoReply: Boolean = true
+        isAutoReply: Boolean = true,
+        includeCardLink: Boolean = false
     ): String {
         val cleanBody = finalizeForCharacter(bodyText.trim(), character)
         if (cleanBody.isEmpty()) return ""
@@ -519,12 +520,17 @@ object ReplyCombinerCore {
             else ->
                 "$greetingTarget ${character.displayName} here. I have their phone locked behind the bar."
         }
+        val cardLine = if (includeCardLink) {
+            "\nBartender on duty: ${character.bartenderCardUrl()}"
+        } else {
+            ""
+        }
         val footer = if (isAutoReply) {
             "— Auto-reply by The F-Tap (they didn't type this)"
         } else {
             "— Sent via The F-Tap"
         }
-        val composed = "${character.badgeEmoji} [The F-Tap • ${character.displayName}]\n$intro\n\n$cleanBody\n\n$footer"
+        val composed = "[The F-Tap • ${character.displayName}]\n$intro\n\n$cleanBody$cardLine\n\n$footer"
         return finalizeForCharacter(composed, character)
     }
 

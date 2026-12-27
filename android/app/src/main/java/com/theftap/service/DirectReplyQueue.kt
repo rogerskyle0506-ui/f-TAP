@@ -99,13 +99,14 @@ object DirectReplyQueue {
         context: Context,
         slotId: String,
         replyText: String,
-        character: BartenderCharacter? = null
+        character: BartenderCharacter? = null,
+        attachCardLinkIfTextOnly: Boolean = false
     ): Result<String> {
-        val cleanText = replyText.trim()
-        if (cleanText.isEmpty()) {
+        val baseText = replyText.trim()
+        if (baseText.isEmpty()) {
             return Result.failure(IllegalArgumentException("Reply text is empty."))
         }
-        if (SafetyGate.check(cleanText) is SafetyVerdict.Blocked) {
+        if (SafetyGate.check(baseText) is SafetyVerdict.Blocked) {
             return Result.failure(IllegalStateException("Blocked by Rule #1 Hard Line."))
         }
 
@@ -120,29 +121,18 @@ object DirectReplyQueue {
             return Result.failure(IllegalStateException("Live reply hook expired for ${slot.sender}."))
         }
 
-        // Register outgoing reply in RAM echo guard BEFORE firing PendingIntent
-        if (slot.sourcePackage.isNotEmpty()) {
-            ChaosScorer.recordSentAutoReply(
-                packageName = slot.sourcePackage,
-                notificationKey = slot.notificationKey,
-                replyText = cleanText
-            )
-        }
-
         return runCatching {
             val appCtx = context.applicationContext
             val fillInIntent = Intent()
-            val bundle = Bundle()
-            for (ri in inputs) {
-                bundle.putCharSequence(ri.resultKey, cleanText)
-            }
-            RemoteInput.addResultsToIntent(inputs, fillInIntent, bundle)
 
-            // Attach compact transparent bartender PNG if the messaging app's RemoteInput supports image/png
+            // 1. Check if the messaging app's RemoteInput accepts native PNG image attachments
+            var attachedNativePng = false
             if (character != null) {
                 val mediaInput = inputs.firstOrNull { ri ->
                     ri.allowedDataTypes.orEmpty().any { mime ->
-                        mime.equals("image/png", ignoreCase = true) || mime.equals("image/*", ignoreCase = true)
+                        mime.equals("image/png", ignoreCase = true) ||
+                            mime.equals("image/*", ignoreCase = true) ||
+                            mime.equals("image/webp", ignoreCase = true)
                     }
                 }
                 if (mediaInput != null) {
@@ -163,14 +153,48 @@ object DirectReplyQueue {
                             fillInIntent,
                             mapOf("image/png" to pngUri)
                         )
+                        attachedNativePng = true
                     }
                 }
             }
 
+            // 2. If messaging app is text-only (e.g. WhatsApp RemoteInput), include the hosted
+            //    Open Graph bartender portrait card URL on the opening message so recipients see the character
+            val finalText = if (character != null && attachCardLinkIfTextOnly && !attachedNativePng &&
+                !baseText.contains(character.bartenderCardUrl(), ignoreCase = true)
+            ) {
+                val cardLine = "Bartender on duty: ${character.bartenderCardUrl()}"
+                if (baseText.contains("— Auto-reply by The F-Tap")) {
+                    baseText.replace(
+                        "— Auto-reply by The F-Tap",
+                        "$cardLine\n— Auto-reply by The F-Tap"
+                    )
+                } else {
+                    "$baseText\n$cardLine"
+                }
+            } else {
+                baseText
+            }
+
+            // Register outgoing reply in RAM echo guard BEFORE firing PendingIntent
+            if (slot.sourcePackage.isNotEmpty()) {
+                ChaosScorer.recordSentAutoReply(
+                    packageName = slot.sourcePackage,
+                    notificationKey = slot.notificationKey,
+                    replyText = finalText
+                )
+            }
+
+            val bundle = Bundle()
+            for (ri in inputs) {
+                bundle.putCharSequence(ri.resultKey, finalText)
+            }
+            RemoteInput.addResultsToIntent(inputs, fillInIntent, bundle)
+
             pi.send(appCtx, 0, fillInIntent)
 
             synchronized(lock) {
-                slot.lastSentReply = cleanText
+                slot.lastSentReply = finalText
                 publishLocked()
             }
             "Direct reply fired to ${slot.sender} (${slot.sourceApp})!"

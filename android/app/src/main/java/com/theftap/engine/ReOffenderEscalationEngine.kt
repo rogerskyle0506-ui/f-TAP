@@ -152,7 +152,7 @@ object ReOffenderEscalationEngine {
         } else {
             "— Auto-reply by The F-Tap (they didn't type this)"
         }
-        val header = "${character.badgeEmoji} [The F-Tap • ${character.displayName} • Msg #$safeStrike/50]"
+        val header = "[The F-Tap • ${character.displayName} • Msg #$safeStrike/50]"
         return ReplyCombinerCore.finalizeForCharacter("$header\n$core\n\n$footer", character)
     }
 
@@ -164,6 +164,7 @@ object ReOffenderEscalationEngine {
         strike: Int
     ): String {
         val talkingToBot = intent == ReOffenderIntent.TALKING_TO_BOT
+        val v = (strike - 2).coerceAtLeast(0)
         return when (character) {
             BartenderCharacter.ORANGE_BARRON -> if (talkingToBot) {
                 when (stage) {
@@ -183,54 +184,126 @@ object ReOffenderEscalationEngine {
                 }
             }
             BartenderCharacter.DONUT_DAD -> if (talkingToBot) {
-                "Hehe, chatting with Sector 7G Dad on message #$strike, $nameTag?"
+                listOf(
+                    "Hehe, chatting with Sector 7G Dad on message #$strike, $nameTag?",
+                    "Whoa $nameTag, still hanging out at the donut counter on text #$strike?",
+                    "Mmm, nice comeback $nameTag, but Sector 7G stays locked on message #$strike.",
+                    "Alright $nameTag, you got jokes on text #$strike, still not getting the phone."
+                )[v % 4]
             } else {
-                "Doh! Hey $nameTag, you walked right past me again on text #$strike. They are asleep!"
+                listOf(
+                    "Doh! Hey $nameTag, you walked right past me again on text #$strike. They are asleep!",
+                    "Whoa there $nameTag, pretending Sector 7G Dad is invisible on message #$strike?",
+                    "Hey $nameTag, talking past the safety inspector on text #$strike does not unlock the phone."
+                )[v % 3]
             }
             BartenderCharacter.SLIM_LYRICIST -> if (talkingToBot) {
-                "Yo $nameTag, stepping back to the mic to banter with Slim on text #$strike?"
+                listOf(
+                    "Yo $nameTag, stepping back to the mic to banter with Slim on text #$strike?",
+                    "Look at $nameTag dropping bars back at the bouncer on message #$strike.",
+                    "Nice try $nameTag, trading verses with 8-Mile Slim on text #$strike will not open the vault.",
+                    "Alright $nameTag, round #$strike on the mic, still zero chance they are waking up."
+                )[v % 4]
             } else {
-                "Hold up $nameTag, ignoring the bouncer on message #$strike? They are off the grid, not reading this."
+                listOf(
+                    "Hold up $nameTag, ignoring the bouncer on message #$strike? They are off the grid, not reading this.",
+                    "Yo $nameTag, texting right past 8-Mile Slim on text #$strike? Vault stays shut.",
+                    "Stop right there $nameTag, acting like I am not holding the mic on message #$strike?"
+                )[v % 3]
             }
             BartenderCharacter.EL_SKATER -> if (talkingToBot) {
-                "Haha, trying to roast El Skater back on message #$strike, $nameTag?"
+                listOf(
+                    "Haha, trying to roast El Skater back on message #$strike, $nameTag?",
+                    "Whoa $nameTag, got jokes for the skateboard bouncer on text #$strike?",
+                    "Nice prank energy $nameTag, still not handing over the phone on message #$strike.",
+                    "Look at $nameTag trying to hustle El Skater on text #$strike, classic move.",
+                    "Alright $nameTag, solid banter on message #$strike, I almost laughed while locking the door."
+                )[v % 5]
             } else {
-                "Ay caramba $nameTag, stop ignoring me on text #$strike, man. Phone is still locked up!"
+                listOf(
+                    "Ay caramba $nameTag, stop ignoring me on text #$strike, man. Phone is still locked up!",
+                    "Hey $nameTag, skating right past El Skater on message #$strike? Nobody is reading this till sunrise.",
+                    "Whoa $nameTag, pretending I am not guarding the bar on text #$strike? Bold move, man."
+                )[v % 3]
             }
             BartenderCharacter.B_MODE -> if (talkingToBot) {
-                "Beep boop! Hello again $nameTag, B-Mode loves chatting, even on message #$strike!"
+                listOf(
+                    "Beep boop! Hello again $nameTag, B-Mode loves chatting, even on message #$strike!",
+                    "Hehe $nameTag, B-Mode appreciates your fun reply on text #$strike!",
+                    "Boop! Playing text tag with B-Mode on message #$strike, $nameTag? So cozy!"
+                )[v % 3]
             } else {
-                "Oopsie $nameTag, you zoomed right past B-Mode on text #$strike. Your friend is recharging!"
+                listOf(
+                    "Oopsie $nameTag, you zoomed right past B-Mode on text #$strike. Your friend is recharging!",
+                    "Beep boop $nameTag, B-Mode is still guarding the phone on message #$strike while they snooze!"
+                )[v % 2]
             }
             BartenderCharacter.J_CORE -> if (talkingToBot) {
-                "Acknowledged, $nameTag. Engaging direct dialogue protocol on transmission #$strike."
+                listOf(
+                    "Acknowledged, $nameTag. Engaging direct dialogue protocol on transmission #$strike.",
+                    "Noted, $nameTag. Your wit on message #$strike has been logged in temporary memory.",
+                    "Indeed, $nameTag. Continuing automated banter on transmission #$strike while the owner rests."
+                )[v % 3]
             } else {
-                "Pardon the interruption, $nameTag. You appear to be bypassing J-Core on transmission #$strike."
+                listOf(
+                    "Pardon the interruption, $nameTag. You appear to be bypassing J-Core on transmission #$strike.",
+                    "Advisory, $nameTag. Speaking past the holographic perimeter on message #$strike will not wake the owner."
+                )[v % 2]
             }
             BartenderCharacter.HOLY_ONE -> if (talkingToBot) {
-                "Bless your heart $nameTag, still chatting with The Holy One on message #$strike!"
+                listOf(
+                    "Bless your heart $nameTag, still chatting with The Holy One on message #$strike!",
+                    "Good spirits, $nameTag! Friendly fellowship on text #$strike while your friend rests."
+                )[v % 2]
             } else {
-                "Peace be with you $nameTag, we just spoke about this, and your friend is still resting on text #$strike."
+                listOf(
+                    "Peace be with you $nameTag, we just spoke about this, and your friend is still resting on text #$strike.",
+                    "Gentle reminder $nameTag, the phone stays safely tucked away on message #$strike."
+                )[v % 2]
             }
             BartenderCharacter.KAREN -> if (talkingToBot) {
-                "Excuse me, $nameTag? Talking back to management on message #$strike is going in your file."
+                listOf(
+                    "Excuse me, $nameTag? Talking back to management on message #$strike is going in your file.",
+                    "Oh, we have a comedian on text #$strike, $nameTag? I am writing this up immediately."
+                )[v % 2]
             } else {
-                "Hello, $nameTag?! Completely ignoring House Policy on message #$strike is unacceptable!"
+                listOf(
+                    "Hello, $nameTag?! Completely ignoring House Policy on message #$strike is unacceptable!",
+                    "Excuse me $nameTag, bypassing the front desk on text #$strike will not be tolerated!"
+                )[v % 2]
             }
             BartenderCharacter.EXECUTIVE -> if (talkingToBot) {
-                "Noted, $nameTag. Direct correspondence with the bouncer logged at ping #$strike."
+                listOf(
+                    "Noted, $nameTag. Direct correspondence with the bouncer logged at ping #$strike.",
+                    "Acknowledged, $nameTag. Your follow-up remarks on ping #$strike have been tabled."
+                )[v % 2]
             } else {
-                "Advisory for $nameTag: bypassing the cutoff desk on ping #$strike yields zero response."
+                listOf(
+                    "Advisory for $nameTag: bypassing the cutoff desk on ping #$strike yields zero response.",
+                    "Compliance notice for $nameTag: message #$strike remains queued until business hours."
+                )[v % 2]
             }
             BartenderCharacter.CHILL -> if (talkingToBot) {
-                "Haha alright $nameTag, I respect the banter on text #$strike, buddy."
+                listOf(
+                    "Haha alright $nameTag, I respect the banter on text #$strike, buddy.",
+                    "Fair play $nameTag, good vibes on message #$strike, still holding the door though."
+                )[v % 2]
             } else {
-                "Easy does it $nameTag, we already talked about this on the last ping. Still holding their phone."
+                listOf(
+                    "Easy does it $nameTag, we already talked about this on the last ping. Still holding their phone.",
+                    "Hey $nameTag, no rush buddy, texting past me on message #$strike still waits till morning."
+                )[v % 2]
             }
             BartenderCharacter.UNFILTERED -> if (talkingToBot) {
-                "Oh, so you want smoke with the bartender on text #$strike, $nameTag?"
+                listOf(
+                    "Oh, so you want smoke with the bartender on text #$strike, $nameTag?",
+                    "Look at $nameTag chirping back at the bouncer on message #$strike. Bold."
+                )[v % 2]
             } else {
-                "Hey $nameTag, are you deaf or just ignoring me on message #$strike? They ain't answering!"
+                listOf(
+                    "Hey $nameTag, are you deaf or just ignoring me on message #$strike? They ain't answering!",
+                    "Seriously $nameTag, talking right past me on text #$strike? The bar is locked tight."
+                )[v % 2]
             }
         }
     }
@@ -241,6 +314,7 @@ object ReOffenderEscalationEngine {
         stage: EscalationStage,
         strike: Int
     ): String {
+        val v = (strike - 2).coerceAtLeast(0)
         val slang = when (dialect) {
             GenerationDialect.BOOMER -> "Quit bellyaching till morning."
             GenerationDialect.GEN_X -> "Whatever, catch them tomorrow."
@@ -249,16 +323,53 @@ object ReOffenderEscalationEngine {
             GenerationDialect.GEN_ALPHA -> "Aura debt rising, wait till morning."
         }
         return when (character) {
-            BartenderCharacter.ORANGE_BARRON -> if (stage == EscalationStage.FINAL_BOSS) "Believe me, total lockdown!" else "Believe me!"
-            BartenderCharacter.DONUT_DAD -> if (strike % 2 == 0) "Gonna grab another pink donut while you wait." else "Woo hoo, Sector 7G holds the line."
-            BartenderCharacter.SLIM_LYRICIST -> "Mic dropped, catch them at sunrise."
-            BartenderCharacter.EL_SKATER -> "Dont have a cow, man."
-            BartenderCharacter.B_MODE -> "Sweet pixel dreams until breakfast!"
-            BartenderCharacter.J_CORE -> "Perimeter shield status remains secure, sir."
-            BartenderCharacter.HOLY_ONE -> "Rest easy, friend, morning comes soon!"
-            BartenderCharacter.KAREN -> "Respect posted hours, dismissed."
-            BartenderCharacter.EXECUTIVE -> "Tabled until 0900 hours."
-            BartenderCharacter.CHILL -> "Drink some water and chill till morning."
+            BartenderCharacter.ORANGE_BARRON -> if (stage == EscalationStage.FINAL_BOSS) {
+                "Believe me, total lockdown!"
+            } else {
+                listOf("Believe me!", "Everybody knows it!", "Total lockdown, folks!", "Huge boundary, the best!")[v % 4]
+            }
+            BartenderCharacter.DONUT_DAD -> listOf(
+                "Gonna grab another pink donut while you wait.",
+                "Woo hoo, Sector 7G holds the line.",
+                "Catch you after breakfast and coffee, buddy."
+            )[v % 3]
+            BartenderCharacter.SLIM_LYRICIST -> listOf(
+                "Mic dropped, catch them at sunrise.",
+                "Vault stays sealed till the morning beat hits.",
+                "Save the encore for daylight."
+            )[v % 3]
+            BartenderCharacter.EL_SKATER -> listOf(
+                "Dont have a cow, man.",
+                "Catch you on the flip side after sunrise.",
+                "Eat shorts till morning coffee, man.",
+                "Kickflipped this ping straight to tomorrow."
+            )[v % 4]
+            BartenderCharacter.B_MODE -> listOf(
+                "Sweet pixel dreams until breakfast!",
+                "B-Mode is saving your chat for morning playtime!",
+                "Sleep mode stays cozy and active!"
+            )[v % 3]
+            BartenderCharacter.J_CORE -> listOf(
+                "Perimeter shield status remains secure, sir.",
+                "Standing by until morning briefing.",
+                "All non-essential transmissions remain deflected."
+            )[v % 3]
+            BartenderCharacter.HOLY_ONE -> listOf(
+                "Rest easy, friend, morning comes soon!",
+                "Wishing you a peaceful night until sunrise!"
+            )[v % 2]
+            BartenderCharacter.KAREN -> listOf(
+                "Respect posted hours, dismissed.",
+                "House Policy stands firm until morning."
+            )[v % 2]
+            BartenderCharacter.EXECUTIVE -> listOf(
+                "Tabled until 0900 hours.",
+                "No further action until morning stand-up."
+            )[v % 2]
+            BartenderCharacter.CHILL -> listOf(
+                "Drink some water and chill till morning.",
+                "Catch you after coffee, pal."
+            )[v % 2]
             BartenderCharacter.UNFILTERED -> slang
         }
     }

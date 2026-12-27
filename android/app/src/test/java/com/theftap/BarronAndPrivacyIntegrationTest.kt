@@ -454,9 +454,11 @@ class BarronAndPrivacyIntegrationTest {
             character = BartenderCharacter.ORANGE_BARRON,
             senderName = "Sandor Mailith",
             bodyText = "Phone is locked behind the bar until morning.",
-            isAutoReply = true
+            isAutoReply = true,
+            includeCardLink = true
         )
-        assertTrue("Missing F-Tap header: $branded", branded.contains("[The F-Tap • The Orange Barron]"))
+        assertTrue("Header should start cleanly without emoji symbol: $branded", branded.startsWith("[The F-Tap • The Orange Barron]"))
+        assertTrue("Missing hosted bartender card URL: $branded", branded.contains("https://rogerskyle0506-ui.github.io/f-TAP/b/orange_barron.html"))
         assertTrue("Missing Hey Sandor intro: $branded", branded.contains("Hey Sandor, The Orange Barron here."))
         assertTrue("Missing auto-reply footer: $branded", branded.contains("Auto-reply by The F-Tap"))
         assertTrue("Own auto-reply detector must match branded text", BlackoutRules.isOwnAutoReplyText(branded))
@@ -506,6 +508,11 @@ class BarronAndPrivacyIntegrationTest {
             assertTrue("Duplicate escalation text at strike $strike", seen.add(msg))
         }
         assertEquals(49, seen.size)
+        // Verify El Skater removes emoji symbol and varies openers/closers on consecutive banter replies
+        val sk2 = ReOffenderEscalationEngine.composeEscalationReply(BartenderCharacter.EL_SKATER, GenerationDialect.GEN_X, "Brenda", 2, ReOffenderIntent.TALKING_TO_BOT)
+        val sk4 = ReOffenderEscalationEngine.composeEscalationReply(BartenderCharacter.EL_SKATER, GenerationDialect.GEN_X, "Brenda", 4, ReOffenderIntent.TALKING_TO_BOT)
+        assertTrue("Escalation header must start cleanly without emoji: $sk2", sk2.startsWith("[The F-Tap • El Skater • Msg #2/50]"))
+        assertNotEquals(sk2.lines()[1].take(32), sk4.lines()[1].take(32))
 
         // 3. Verify Clean Mode characters stay 100% profanity-free even at strike 50
         for (cleanChar in listOf(BartenderCharacter.HOLY_ONE, BartenderCharacter.B_MODE, BartenderCharacter.J_CORE)) {
