@@ -32,7 +32,7 @@ jobs:
           token: ${{ secrets.WORKFLOW_PAT || github.token }}
           fetch-depth: 0
 
-      - name: Extract All Root ZIP Archives (Preserving clean_repo.yml)
+      - name: Force-Extract & Overwrite All Root ZIP Archives
         id: extract
         run: |
           set -euo pipefail
@@ -44,15 +44,50 @@ jobs:
             exit 0
           fi
 
-          # Back up manual clean_repo.yml if present so it is never lost
+          # Back up manual clean_repo.yml so it is never lost
           if [ -f ".github/workflows/clean_repo.yml" ]; then
-            cp ".github/workflows/clean_repo.yml" "$RUNNER_TEMP/clean_repo.yml.bak"
+            cp -f ".github/workflows/clean_repo.yml" "$RUNNER_TEMP/clean_repo.yml.bak"
           fi
 
           EXTRACTED_LIST=""
+          TOTAL_REPLACED=0
+          TOTAL_ADDED=0
+
           for ZIP_FILE in "${ZIP_FILES[@]}"; do
-            echo "Extracting archive: $ZIP_FILE"
-            unzip -oq "$ZIP_FILE" -d .
+            echo "=== Force-extracting archive: $ZIP_FILE ==="
+            STAGE_DIR="$RUNNER_TEMP/unzip_stage"
+            rm -rf "$STAGE_DIR"
+            mkdir -p "$STAGE_DIR"
+
+            unzip -oq "$ZIP_FILE" -d "$STAGE_DIR"
+
+            # Delete each matching destination path first, then copy fresh file into place
+            # (guarantees 100% overwrite regardless of existing permissions, timestamps, or symlinks)
+            while IFS= read -r -d '' SRC_FILE; do
+              REL_PATH="${SRC_FILE#"$STAGE_DIR/"}"
+              # Safety: never allow writing into .git or parent paths
+              case "$REL_PATH" in
+                .git|.git/*|../*|*/../*)
+                  echo "Skipping unsafe path: $REL_PATH"
+                  continue
+                  ;;
+              esac
+
+              DEST_DIR="$(dirname "./$REL_PATH")"
+              mkdir -p "$DEST_DIR"
+
+              if [ -e "./$REL_PATH" ] || [ -L "./$REL_PATH" ]; then
+                rm -rf "./$REL_PATH"
+                TOTAL_REPLACED=$((TOTAL_REPLACED + 1))
+              else
+                TOTAL_ADDED=$((TOTAL_ADDED + 1))
+              fi
+
+              cp -f "$SRC_FILE" "./$REL_PATH"
+            done < <(find "$STAGE_DIR" -type f -print0)
+
+            rm -rf "$STAGE_DIR"
+
             if [ -z "$EXTRACTED_LIST" ]; then
               EXTRACTED_LIST="$ZIP_FILE"
             else
@@ -71,13 +106,14 @@ jobs:
           # Ensure manual clean_repo.yml remains intact
           if [ -f "$RUNNER_TEMP/clean_repo.yml.bak" ] && [ ! -f ".github/workflows/clean_repo.yml" ]; then
             mkdir -p .github/workflows
-            cp "$RUNNER_TEMP/clean_repo.yml.bak" ".github/workflows/clean_repo.yml"
+            cp -f "$RUNNER_TEMP/clean_repo.yml.bak" ".github/workflows/clean_repo.yml"
           fi
 
+          echo "Force-overwrite complete: $TOTAL_REPLACED existing file(s) replaced, $TOTAL_ADDED new file(s) added."
           echo "extracted=true" >> "$GITHUB_OUTPUT"
           echo "zip_name=$EXTRACTED_LIST" >> "$GITHUB_OUTPUT"
 
-      - name: Commit & Push Extracted Files
+      - name: Commit & Push Overwritten Files
         if: steps.extract.outputs.extracted == 'true'
         run: |
           set -euo pipefail
@@ -86,10 +122,26 @@ jobs:
 
           git add -A
           if git diff --cached --quiet; then
-            echo "No repository changes after unzip."
-          else
-            git commit -m "chore: extract ${{ steps.extract.outputs.zip_name }} [skip ci]"
-            git push origin HEAD
+            echo "No content differences found after force-overwrite."
+            exit 0
+          fi
+
+          echo "Files staged for commit (M=overwritten, A=added, D=removed):"
+          git status --short | head -n 100
+
+          git commit -m "chore: extract ${{ steps.extract.outputs.zip_name }} [skip ci]"
+
+          if ! git push origin HEAD; then
+            echo "Initial push rejected (likely workflow-file permission restriction without WORKFLOW_PAT)."
+            echo "Retrying push with all app/art/docs overwrites while keeping existing .github/workflows/..."
+            git reset --soft HEAD~1
+            git restore --staged .github/workflows/ || true
+            git checkout HEAD -- .github/workflows/ || true
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: extract ${{ steps.extract.outputs.zip_name }} (app files) [skip ci]"
+              git push origin HEAD
+            fi
           fi
 
       - name: Run Weekly Slang Scout
