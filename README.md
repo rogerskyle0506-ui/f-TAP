@@ -23,7 +23,7 @@
 ## Final v1.2 Feature Highlights
 
 ### Eleven Animated Bartenders — Including Clean Mode & Live Hologram
-Switch bartenders anytime from **The Bar**. Every character includes lip-synced speech animation, custom reactions, and a dedicated portrait card:
+Switch bartenders anytime from **The Bar**. Every character includes lip-synced speech animation, custom reactions, a dedicated portrait card, and their own **1,250–1,350+ line catchphrase & lore library (14,642 unique lines total)** dealt from a no-repeat shuffle bag:
 
 | Bartender | Style | Signature Behavior |
 | :--- | :--- | :--- |

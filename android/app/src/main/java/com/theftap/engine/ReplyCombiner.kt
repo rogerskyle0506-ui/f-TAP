@@ -4,6 +4,7 @@ import android.content.Context
 import com.theftap.model.BartenderCharacter
 import com.theftap.model.BulletScenario
 import com.theftap.model.GenerationDialect
+import com.theftap.model.SafetyVerdict
 import com.theftap.model.SlangOtaPack
 import com.theftap.model.WingmanHeatTier
 
@@ -56,6 +57,9 @@ class ReplyCombiner(context: Context) {
         character: BartenderCharacter,
         dialect: GenerationDialect
     ): String {
+        if (CharacterLibraryEngine.ensureLoaded(appCtx, character)) {
+            CharacterLibraryEngine.dealBarLine(character)?.let { return it }
+        }
         return ReplyCombinerCore.composeThreePartLine(
             character = character,
             dialect = dialect,
@@ -70,6 +74,9 @@ class ReplyCombiner(context: Context) {
         senderName: String = "",
         scenario: BulletScenario = BulletScenario.DRUNK_FRIEND
     ): String {
+        if (CharacterLibraryEngine.ensureLoaded(appCtx, character)) {
+            CharacterLibraryEngine.dealTakeTheBullet(character, scenario, senderName)?.let { return it }
+        }
         return ReplyCombinerCore.composeTakeTheBullet(
             character = character,
             dialect = dialect,
@@ -86,6 +93,9 @@ class ReplyCombiner(context: Context) {
         tier: WingmanHeatTier,
         targetName: String = ""
     ): String {
+        if (CharacterLibraryEngine.ensureLoaded(appCtx, character)) {
+            CharacterLibraryEngine.dealWingmanExcuse(character, tier, targetName)?.let { return it }
+        }
         return ReplyCombinerCore.composeWingmanExcuse(
             character = character,
             dialect = dialect,
@@ -102,6 +112,9 @@ class ReplyCombiner(context: Context) {
         character: BartenderCharacter,
         dialect: GenerationDialect
     ): String {
+        if (CharacterLibraryEngine.ensureLoaded(appCtx, character)) {
+            CharacterLibraryEngine.dealInterceptQuip(character, sender)?.let { return it }
+        }
         return ReplyCombinerCore.composeInterceptQuip(
             sender = sender,
             analysis = analysis,
@@ -116,6 +129,17 @@ class ReplyCombiner(context: Context) {
         character: BartenderCharacter,
         dialect: GenerationDialect
     ): Pair<String, Boolean> {
+        if (SafetyGate.check(rawText) is SafetyVerdict.Blocked) {
+            return Pair(
+                "Rule #1 Hard Line triggered: profanity is always welcome here, but explicit hate speech or threats of murder/harm get shut down immediately.",
+                true
+            )
+        }
+        if (CharacterLibraryEngine.ensureLoaded(appCtx, character)) {
+            CharacterLibraryEngine.dealDropInRoast(character, analysis.chaosPoints)?.let {
+                return Pair(it, false)
+            }
+        }
         return ReplyCombinerCore.composeDropInRoast(
             rawText = rawText,
             analysis = analysis,

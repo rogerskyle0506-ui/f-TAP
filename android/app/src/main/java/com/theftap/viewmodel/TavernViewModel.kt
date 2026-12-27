@@ -822,7 +822,7 @@ class TavernViewModel(application: Application) : AndroidViewModel(application) 
             s.selectedCharacter, s.selectedDialect, s.bulletTargetName, s.bulletScenario
         )
         var guard = 0
-        while (fallback == s.bulletOutput && guard < 6) {
+        while (fallback == s.bulletOutput && guard < 12) {
             fallback = router.generateTakeTheBullet(
                 s.selectedCharacter, s.selectedDialect, s.bulletTargetName, s.bulletScenario
             )

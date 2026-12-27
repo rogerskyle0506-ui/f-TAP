@@ -288,6 +288,8 @@
   }
 
   const state = {
+    charLibraries: {},
+    charDecks: {},
     character: "unfiltered",
     dialect: "genx",
     bulletScenario: "drunk_friend",
@@ -335,7 +337,7 @@
     loads.push(
       fetch(dataUrl("dialects/wingman_bank.json"))
         .then((r) => (r.ok ? r.json() : null))
-        .then((j) => { if (j) state.wingmanBank = j; })
+        .then((j) => { if (j) state.wingmanBank = j; loadCharacterLibrary(state.character); })
         .catch(() => {})
     );
     loads.push(
@@ -437,8 +439,55 @@
     if (animateTalk) playTalkBurst(clean);
   }
 
+  async function loadCharacterLibrary(cid) {
+    if (state.charLibraries[cid]) return state.charLibraries[cid];
+    try {
+      const resp = await fetch(`data/character_libraries/${cid}.json`);
+      if (resp.ok) {
+        const data = await resp.json();
+        state.charLibraries[cid] = data;
+        return data;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function renderLibTarget(template, target) {
+    const clean = (target || "").trim();
+    if (clean) return template.replace(/\{target\}/g, clean);
+    return template
+      .replace(/,\s*\{target\}\s*([,!?.])/g, "$1")
+      .replace(/\s+and\s+\{target\}\b/g, "")
+      .replace(/\s+\{target\}\s*([,!?.])/g, "$1")
+      .replace(/\{target\},\s*/g, "")
+      .replace(/\s*\{target\}\s*/g, " ")
+      .replace(/\s+([,!?.])/g, "$1")
+      .replace(/([!?.])\s*,/g, "$1")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  function dealFromCharLibrary(cid, category) {
+    const lib = state.charLibraries[cid];
+    if (!lib || !Array.isArray(lib[category]) || !lib[category].length) return null;
+    const pool = lib[category];
+    const key = `${cid}:${category}`;
+    let deck = state.charDecks[key];
+    if (!deck || !deck.length) {
+      deck = pool.map((_, idx) => idx);
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      state.charDecks[key] = deck;
+    }
+    return pool[deck.pop()];
+  }
+
   function composeThreePartRoast() {
     const ch = CHARACTERS[state.character];
+    const libLine = dealFromCharLibrary(state.character, "bar");
+    if (libLine) return finalizeText(libLine, state.character);
     const bank = state.banks[state.dialect] || {};
     const opener = pick(bank.openers, ch.defaultQuote);
     const core = pick(bank.cores, "The bar's closed for the night.");
@@ -467,6 +516,14 @@
 
   function rollBullet() {
     const target = (document.getElementById("bullet-target")?.value || "").trim();
+    const libCat = `bullet_${state.bulletScenario || "drunk_friend"}`;
+    const libBullet = dealFromCharLibrary(state.character, libCat);
+    if (libBullet) {
+      const out = finalizeText(renderLibTarget(libBullet, target), state.character);
+      const el = document.getElementById("bullet-output");
+      if (el) el.textContent = out;
+      return out;
+    }
     const greeting = target ? `Hey ${target}— ` : "";
     const bank = state.banks[state.dialect] || {};
     const baseLine = pick(bank.take_the_bullet, "Bartender stepping in—phone's locked behind the bar till morning.");
@@ -492,6 +549,14 @@
 
   function rollWingman() {
     const target = (document.getElementById("wingman-target")?.value || "").trim();
+    const libCat = `wingman_${state.wingmanTier || "unhinged"}`;
+    const libWing = dealFromCharLibrary(state.character, libCat);
+    if (libWing) {
+      const out = finalizeText(renderLibTarget(libWing, target), state.character);
+      const el = document.getElementById("wingman-output");
+      if (el) el.textContent = out;
+      return out;
+    }
     const prefix = target ? `Yo ${target} — ` : "";
     const pool = state.wingmanBank[state.wingmanTier] || state.wingmanBank.unhinged || [];
     const excuse = pick(pool, "Phone's locked behind the bar till sunrise.");
@@ -664,6 +729,7 @@
       `;
       btn.addEventListener("click", () => {
         state.character = ch.id;
+        loadCharacterLibrary(ch.id);
         renderBartenderGrid();
         syncCharacterUI(true);
         rollBullet();

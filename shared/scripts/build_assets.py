@@ -1440,6 +1440,16 @@ def main():
     # Aligned Photorealistic Cutout Animation Frames + Bar Counter Ledge + Whiskey Slide Prop
     forge_bartender_animations()
 
+    # Sync / regenerate all 11 dedicated 1,200+ line character catchphrase libraries
+    char_lib_script = ROOT / "shared" / "scripts" / "build_character_libraries.py"
+    if char_lib_script.exists():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("build_character_libraries", str(char_lib_script))
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mod.main()
+
     sync_shared_json_to_android()
     sync_docs_web_assets()
     print("[build_assets] Asset build complete! Realistic transparent cutouts, Karen Manager rant sequence, WebP animations & all drawables synced.")

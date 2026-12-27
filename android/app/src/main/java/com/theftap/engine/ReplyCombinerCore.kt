@@ -97,6 +97,91 @@ object ReplyCombinerCore {
         "No late-night spirals get past this counter."
     )
 
+    private val DONUT_DAD_BULLET_INTROS = listOf(
+        "Sector 7G Dad covering the phone right now.",
+        "Safety Inspector on the night shift here.",
+        "Mmm, Sector 7G Dad stepping in behind the counter.",
+        "Doh! Your friend handed me their phone and a box of donuts.",
+        "Hold up, buddy, Sector 7G Dad is guarding the inbox tonight.",
+        "Night shift safety check from Sector 7G Dad."
+    )
+    private val DONUT_DAD_BULLET_CLOSERS = listOf(
+        "I hid their phone behind the pink frosted donut box till morning.",
+        "Woo hoo, they are snoozing and I am guarding the snacks.",
+        "Try again after coffee and a fresh glaze donut tomorrow.",
+        "If it is not an emergency or free bacon, it waits till sunrise.",
+        "I put their phone on lockdown right next to my cold mug.",
+        "Catch them tomorrow once Sector 7G opens back up."
+    )
+
+    private val SLIM_BULLET_INTROS = listOf(
+        "8-Mile Slim stepping to the mic for them.",
+        "Mic check, 8-Mile Slim running security on this thread.",
+        "Yo, Slim grabbed their phone before two AM drama could hit.",
+        "Hold up, 8-Mile Slim on the night shift.",
+        "Listen up, Slim put this whole inbox on mute.",
+        "Real quick from 8-Mile Slim behind the bar."
+    )
+    private val SLIM_BULLET_CLOSERS = listOf(
+        "Phone is locked in the vault, catch them at sunrise.",
+        "Zero bars leaving this chat till morning coffee drops.",
+        "Save the encore for daylight, mic dropped.",
+        "They are off the grid resting, hit them up tomorrow.",
+        "Beat paused, notifications iced, talk in the morning.",
+        "No late-night spirals getting past the velvet rope tonight."
+    )
+
+    private val SKATER_BULLET_INTROS = listOf(
+        "El Skater guarding the bar, man.",
+        "Yo, El Skater took over the phone for the night.",
+        "Ay caramba, El Skater is running the bouncer desk right now.",
+        "Heads up, El Skater kicked this phone into sleep mode.",
+        "Cowabunga, El Skater holding down the inbox till sunrise.",
+        "Whoa there, El Skater on duty behind the oak rail."
+    )
+    private val SKATER_BULLET_CLOSERS = listOf(
+        "Dont have a cow, they will text back tomorrow.",
+        "Tell the group chat to eat shorts till morning coffee, man.",
+        "Kickflipped their notifications straight into tomorrow.",
+        "Catch them on the flip side after breakfast, man.",
+        "Bar is totally closed till sunrise, skate back tomorrow.",
+        "Zero replies leaving the ramp tonight, catch you in daylight."
+    )
+
+    private val BMODE_BULLET_INTROS = listOf(
+        "Beep boop, B-Mode is watching their phone while they recharge.",
+        "Hello friend! B-Mode is on cozy night-watch duty.",
+        "Boop! B-Mode tucked their phone into the pixel sleep box.",
+        "Friendly arcade alert from B-Mode behind the counter.",
+        "B-Mode here! Your friend pressed pause on notifications for bedtime.",
+        "Cozy update from B-Mode guarding the screen tonight."
+    )
+    private val BMODE_BULLET_CLOSERS = listOf(
+        "See you after breakfast, friend!",
+        "B-Mode saved your message in a neat little pixel folder for morning.",
+        "Sweet dreams mode is active, talk to them at sunrise!",
+        "Try again once their battery bar is back to 100 percent tomorrow!",
+        "No noisy pings allowed in the cozy fort tonight, catch you tomorrow!",
+        "Have a super chill night and chat with them after coffee!"
+    )
+
+    private val JCORE_BULLET_INTROS = listOf(
+        "J-Core automated butler speaking.",
+        "Good evening. J-Core has assumed control of incoming communications.",
+        "Perimeter notice from J-Core behind the bar.",
+        "Pardon the interruption. J-Core is managing the owner's inbox tonight.",
+        "J-Core telemetry desk online and guarding this handset.",
+        "Automated concierge J-Core reporting from Last Call duty."
+    )
+    private val JCORE_BULLET_CLOSERS = listOf(
+        "The owner is offline under perimeter shield protocol until morning.",
+        "Your transmission has been politely queued for the morning briefing.",
+        "All non-essential communications remain deflected until sunrise.",
+        "The owner is resting; I shall notify them once shields stand down.",
+        "Standing by until 0900 hours. Have a pleasant evening.",
+        "Perimeter status remains green and silent until morning coffee."
+    )
+
     private val WINGMAN_PREFIXES = listOf(
         "Quick update:",
         "Real talk:",
@@ -340,16 +425,31 @@ object ReplyCombinerCore {
                     scenario = scenario,
                     rng = rng
                 )
-            BartenderCharacter.DONUT_DAD ->
-                "${greeting}Sector 7G Dad covering the phone right now. $scenarioAddon I hid their phone behind the donut box till morning."
-            BartenderCharacter.SLIM_LYRICIST ->
-                "${greeting}8-Mile Slim stepping to the mic for them. $scenarioAddon Phone is locked in the vault, catch them at sunrise."
-            BartenderCharacter.EL_SKATER ->
-                "${greeting}El Skater guarding the bar, man. $scenarioAddon Dont have a cow, they will text back tomorrow."
-            BartenderCharacter.B_MODE ->
-                "${greeting}Beep boop, B-Mode is watching their phone while they recharge. $scenarioAddon See you after breakfast, friend."
-            BartenderCharacter.J_CORE ->
-                "${greeting}J-Core automated butler speaking. $scenarioAddon The owner is offline under perimeter shield protocol until morning."
+            BartenderCharacter.DONUT_DAD -> {
+                val intro = DONUT_DAD_BULLET_INTROS[rng.nextInt(DONUT_DAD_BULLET_INTROS.size)]
+                val close = DONUT_DAD_BULLET_CLOSERS[rng.nextInt(DONUT_DAD_BULLET_CLOSERS.size)]
+                "$greeting$intro $baseLine $scenarioAddon $close"
+            }
+            BartenderCharacter.SLIM_LYRICIST -> {
+                val intro = SLIM_BULLET_INTROS[rng.nextInt(SLIM_BULLET_INTROS.size)]
+                val close = SLIM_BULLET_CLOSERS[rng.nextInt(SLIM_BULLET_CLOSERS.size)]
+                "$greeting$intro $baseLine $scenarioAddon $close"
+            }
+            BartenderCharacter.EL_SKATER -> {
+                val intro = SKATER_BULLET_INTROS[rng.nextInt(SKATER_BULLET_INTROS.size)]
+                val close = SKATER_BULLET_CLOSERS[rng.nextInt(SKATER_BULLET_CLOSERS.size)]
+                "$greeting$intro $baseLine $scenarioAddon $close"
+            }
+            BartenderCharacter.B_MODE -> {
+                val intro = BMODE_BULLET_INTROS[rng.nextInt(BMODE_BULLET_INTROS.size)]
+                val close = BMODE_BULLET_CLOSERS[rng.nextInt(BMODE_BULLET_CLOSERS.size)]
+                "$greeting$intro $scenarioAddon $close"
+            }
+            BartenderCharacter.J_CORE -> {
+                val intro = JCORE_BULLET_INTROS[rng.nextInt(JCORE_BULLET_INTROS.size)]
+                val close = JCORE_BULLET_CLOSERS[rng.nextInt(JCORE_BULLET_CLOSERS.size)]
+                "$greeting$intro $scenarioAddon $close"
+            }
         }
         return finalizeForCharacter(combined, character)
     }
@@ -389,16 +489,31 @@ object ReplyCombinerCore {
                     targetName = targetName,
                     rng = rng
                 )
-            BartenderCharacter.DONUT_DAD ->
-                "${prefix}Doh, quick heads up. $excuse Gonna grab a donut and catch you tomorrow."
-            BartenderCharacter.SLIM_LYRICIST ->
-                "${prefix}Listen up, real quick. $excuse No cap, catch you on the flip side."
-            BartenderCharacter.EL_SKATER ->
-                "${prefix}Yo, dont have a cow, man. $excuse Catch you after skate practice tomorrow."
-            BartenderCharacter.B_MODE ->
-                "${prefix}Beep boop, friendly update. $excuse B-Mode says have a super cozy night."
-            BartenderCharacter.J_CORE ->
-                "${prefix}Apologies for the brief delay. $excuse I shall schedule a follow-up transmission tomorrow morning."
+            BartenderCharacter.DONUT_DAD -> {
+                val open = listOf("Doh, quick heads up.", "Mmm, sorry buddy.", "Whoa, quick update from Sector 7G.")[rng.nextInt(3)]
+                val close = DONUT_DAD_BULLET_CLOSERS[rng.nextInt(DONUT_DAD_BULLET_CLOSERS.size)]
+                "$prefix$open $excuse $close"
+            }
+            BartenderCharacter.SLIM_LYRICIST -> {
+                val open = listOf("Listen up, real quick.", "Yo, straight up.", "Mic check, quick heads up.")[rng.nextInt(3)]
+                val close = SLIM_BULLET_CLOSERS[rng.nextInt(SLIM_BULLET_CLOSERS.size)]
+                "$prefix$open $excuse $close"
+            }
+            BartenderCharacter.EL_SKATER -> {
+                val open = listOf("Yo, dont have a cow, man.", "Ay caramba, quick heads up.", "Hey man, real quick.")[rng.nextInt(3)]
+                val close = SKATER_BULLET_CLOSERS[rng.nextInt(SKATER_BULLET_CLOSERS.size)]
+                "$prefix$open $excuse $close"
+            }
+            BartenderCharacter.B_MODE -> {
+                val open = listOf("Beep boop, friendly update!", "Hello friend!", "Boop, quick cozy note!")[rng.nextInt(3)]
+                val close = BMODE_BULLET_CLOSERS[rng.nextInt(BMODE_BULLET_CLOSERS.size)]
+                "$prefix$open $excuse $close"
+            }
+            BartenderCharacter.J_CORE -> {
+                val open = listOf("Apologies for the brief delay.", "Pardon the interruption.", "Courtesy update from J-Core.")[rng.nextInt(3)]
+                val close = JCORE_BULLET_CLOSERS[rng.nextInt(JCORE_BULLET_CLOSERS.size)]
+                "$prefix$open $excuse $close"
+            }
         }
         return finalizeForCharacter(dressed, character)
     }

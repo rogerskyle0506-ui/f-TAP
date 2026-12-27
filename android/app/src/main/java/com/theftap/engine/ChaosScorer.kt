@@ -353,9 +353,9 @@ object ChaosScorer {
             reOffenderStates.clear()
             lastAutoReplyBySender.clear()
             recentSentAutoReplies.clear()
-            reOffenderStates.clear()
             senderPingTimestamps.clear()
         }
+        CharacterLibraryEngine.clearSessionDecks()
     }
 
     fun activeReOffenderCount(): Int = synchronized(lock) { reOffenderStates.size }
@@ -516,6 +516,7 @@ object ChaosScorer {
             senderPingTimestamps.clear()
             lastAutoReplyBySender.clear()
             recentSentAutoReplies.clear()
+            reOffenderStates.clear()
             offenderCounts.clear()
             events.clear()
             blockedTotal = 0
@@ -535,6 +536,7 @@ object ChaosScorer {
             sessionTags.clear()
             _snapshot.value = ChaosSnapshot()
         }
+        CharacterLibraryEngine.clearSessionDecks()
     }
 
     private fun countEmojis(text: String): Int {

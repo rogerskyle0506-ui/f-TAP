@@ -3,6 +3,7 @@ package com.theftap
 import com.theftap.engine.AiSwitchboardCore
 import com.theftap.engine.BlackoutRules
 import com.theftap.engine.ChaosScorer
+import com.theftap.engine.CharacterLibraryEngine
 import com.theftap.data.SecureKeyVault
 import com.theftap.service.BartenderNotifier
 import com.theftap.service.SobrietyAlarmController
@@ -541,5 +542,97 @@ class BarronAndPrivacyIntegrationTest {
         assertEquals(0, ChaosScorer.activeReOffenderCount())
         assertFalse(ChaosScorer.hasRepliedToSender(key, nowMs = 113_000L))
         assertEquals(1, ChaosScorer.nextEscalationStrikeOrNull(key, nowMs = 114_000L))
+    }
+
+    @Test
+    fun allElevenCharacters_rollUniqueTakeTheBulletAndWingmanLinesNeverStatic() {
+        val bank = ReplyCombinerCore.defaultDialectBank(GenerationDialect.GEN_X)
+        val rng = kotlin.random.Random(1337)
+        for (character in BartenderCharacter.entries) {
+            val bullets = (1..20).map {
+                ReplyCombinerCore.composeTakeTheBullet(
+                    character = character,
+                    dialect = GenerationDialect.GEN_X,
+                    bank = bank,
+                    senderName = "Brenda",
+                    scenario = BulletScenario.DRUNK_FRIEND,
+                    rng = rng
+                )
+            }.toSet()
+            assertTrue(
+                "Take the Bullet must vary for $character (got only ${bullets.size} unique)",
+                bullets.size >= 5
+            )
+            if (character.isCleanMode) {
+                for (b in bullets) {
+                    assertFalse("Clean character $character leaked profanity in bullet: $b", ProfanityScrubber.containsProfanity(b))
+                }
+            }
+
+            val wingmen = (1..20).map {
+                ReplyCombinerCore.composeWingmanExcuse(
+                    character = character,
+                    dialect = GenerationDialect.GEN_X,
+                    tier = WingmanHeatTier.UNHINGED,
+                    targetName = "Brenda",
+                    rng = rng
+                )
+            }.toSet()
+            assertTrue(
+                "Wingman must vary for $character (got only ${wingmen.size} unique)",
+                wingmen.size >= 5
+            )
+        }
+    }
+
+    @Test
+    fun allElevenCharacterLibraries_have1200PlusUniqueLinesCleanModeAndZeroBackToBackRepeats() {
+        val candidateDirs = listOf(
+            java.io.File("src/main/assets/character_libraries"),
+            java.io.File("app/src/main/assets/character_libraries"),
+            java.io.File("../shared/assets/character_libraries")
+        )
+        val libDir = candidateDirs.firstOrNull { it.isDirectory }
+            ?: error("Could not locate character_libraries directory from ${java.io.File(".").absolutePath}")
+
+        CharacterLibraryEngine.clearAllForTest()
+        val rng = kotlin.random.Random(2026)
+
+        for (character in BartenderCharacter.entries) {
+            val file = java.io.File(libDir, "${character.id}.json")
+            assertTrue("Missing character library file: ${file.path}", file.exists())
+            val loaded = CharacterLibraryEngine.loadFromJson(character, file.readText(Charsets.UTF_8))
+            assertTrue(
+                "Library for $character must have >= 1200 unique lines, got $loaded",
+                loaded >= 1200
+            )
+
+            // Deal 30 consecutive Take the Bullet lines — shuffle bag guarantees 30/30 unique!
+            val dealtBullets = (1..30).map {
+                CharacterLibraryEngine.dealTakeTheBullet(
+                    character = character,
+                    scenario = BulletScenario.DRUNK_FRIEND,
+                    senderName = if (it % 2 == 0) "Brenda" else "",
+                    rng = rng
+                ) ?: error("Null bullet for $character")
+            }
+            assertEquals("Shuffle bag repeated within 30 bullets for $character", 30, dealtBullets.toSet().size)
+            for (line in dealtBullets) {
+                assertFalse("Unreplaced {target} in $character: $line", line.contains("{target}"))
+                assertFalse("Double space in $character: $line", line.contains("  "))
+                if (character.isCleanMode) {
+                    assertFalse("Clean character $character leaked profanity: $line", ProfanityScrubber.containsProfanity(line))
+                }
+            }
+
+            // Deal 20 consecutive Bar lines & 20 Wingman lines — 100% unique
+            val dealtBar = (1..20).mapNotNull { CharacterLibraryEngine.dealBarLine(character, rng) }
+            assertEquals(20, dealtBar.toSet().size)
+            val dealtWing = (1..20).mapNotNull {
+                CharacterLibraryEngine.dealWingmanExcuse(character, WingmanHeatTier.UNHINGED, "Brenda", rng)
+            }
+            assertEquals(20, dealtWing.toSet().size)
+        }
+        CharacterLibraryEngine.clearSessionDecks()
     }
 }
