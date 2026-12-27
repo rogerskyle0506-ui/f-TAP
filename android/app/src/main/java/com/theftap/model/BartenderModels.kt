@@ -85,8 +85,8 @@ enum class BartenderCharacter(
     ),
     EL_SKATER(
         id = "el_skater",
-        displayName = "El Skater",
-        shortLabel = "Skater",
+        displayName = "Bart",
+        shortLabel = "Bart",
         tagline = "Cheeky street prankster kicking late-night texts to the curb.",
         defaultQuote = "Ay caramba, tell whoever is blowing up your phone to eat shorts. Bar is closed till sunrise, man.",
         screenshotRoast = "Busted, man. Trying to screenshot behind the bar gets you a big fat black screen. Dont have a cow.",
@@ -104,8 +104,8 @@ enum class BartenderCharacter(
     ),
     J_CORE(
         id = "j_core",
-        displayName = "J-Core",
-        shortLabel = "J-Core",
+        displayName = "Jarvis",
+        shortLabel = "Jarvis",
         tagline = "Floating holographic code butler running live shield telemetry.",
         defaultQuote = "Evening, sir. Perimeter shields are holding green, and all non-essential transmissions have been politely deflected.",
         screenshotRoast = "Unauthorized optical capture detected, sir. Countermeasures engaged and viewport blacked out cleanly.",
@@ -394,9 +394,9 @@ enum class OfflineVoiceSlot(
     ),
     EL_SKATER(
         id = "el_skater",
-        displayName = "El Skater Voice",
+        displayName = "Bart Voice",
         releaseAssetName = "ElSkaterVoice.zip",
-        shortHint = "Dedicated to El Skater",
+        shortHint = "Dedicated to Bart",
         character = BartenderCharacter.EL_SKATER
     ),
     B_MODE(
@@ -408,9 +408,9 @@ enum class OfflineVoiceSlot(
     ),
     J_CORE(
         id = "j_core",
-        displayName = "J-Core Voice",
+        displayName = "Jarvis Voice",
         releaseAssetName = "JCoreVoice.zip",
-        shortHint = "Dedicated to J-Core",
+        shortHint = "Dedicated to Jarvis",
         character = BartenderCharacter.J_CORE
     );
 

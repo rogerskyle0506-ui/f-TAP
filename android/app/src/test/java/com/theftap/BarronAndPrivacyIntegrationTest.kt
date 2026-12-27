@@ -512,7 +512,7 @@ class BarronAndPrivacyIntegrationTest {
         // Verify El Skater removes emoji symbol and varies openers/closers on consecutive banter replies
         val sk2 = ReOffenderEscalationEngine.composeEscalationReply(BartenderCharacter.EL_SKATER, GenerationDialect.GEN_X, "Brenda", 2, ReOffenderIntent.TALKING_TO_BOT)
         val sk4 = ReOffenderEscalationEngine.composeEscalationReply(BartenderCharacter.EL_SKATER, GenerationDialect.GEN_X, "Brenda", 4, ReOffenderIntent.TALKING_TO_BOT)
-        assertTrue("Escalation header must start cleanly without emoji: $sk2", sk2.startsWith("[The F-Tap • El Skater • Msg #2/50]"))
+        assertTrue("Escalation header must start cleanly without emoji: $sk2", sk2.startsWith("[The F-Tap • Bart • Msg #2/50]"))
         assertNotEquals(sk2.lines()[1].take(32), sk4.lines()[1].take(32))
 
         // 3. Verify Clean Mode characters stay 100% profanity-free even at strike 50

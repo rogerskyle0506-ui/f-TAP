@@ -213,16 +213,16 @@ object ReOffenderEscalationEngine {
             }
             BartenderCharacter.EL_SKATER -> if (talkingToBot) {
                 listOf(
-                    "Haha, trying to roast El Skater back on message #$strike, $nameTag?",
+                    "Haha, trying to roast Bart back on message #$strike, $nameTag?",
                     "Whoa $nameTag, got jokes for the skateboard bouncer on text #$strike?",
                     "Nice prank energy $nameTag, still not handing over the phone on message #$strike.",
-                    "Look at $nameTag trying to hustle El Skater on text #$strike, classic move.",
+                    "Look at $nameTag trying to hustle Bart on text #$strike, classic move.",
                     "Alright $nameTag, solid banter on message #$strike, I almost laughed while locking the door."
                 )[v % 5]
             } else {
                 listOf(
                     "Ay caramba $nameTag, stop ignoring me on text #$strike, man. Phone is still locked up!",
-                    "Hey $nameTag, skating right past El Skater on message #$strike? Nobody is reading this till sunrise.",
+                    "Hey $nameTag, skating right past Bart on message #$strike? Nobody is reading this till sunrise.",
                     "Whoa $nameTag, pretending I am not guarding the bar on text #$strike? Bold move, man."
                 )[v % 3]
             }
@@ -246,7 +246,7 @@ object ReOffenderEscalationEngine {
                 )[v % 3]
             } else {
                 listOf(
-                    "Pardon the interruption, $nameTag. You appear to be bypassing J-Core on transmission #$strike.",
+                    "Pardon the interruption, $nameTag. You appear to be bypassing Jarvis on transmission #$strike.",
                     "Advisory, $nameTag. Speaking past the holographic perimeter on message #$strike will not wake the owner."
                 )[v % 2]
             }

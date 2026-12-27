@@ -18,7 +18,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
@@ -392,7 +393,7 @@ private fun BoxScope.JCoreHologramStage(
     stageHeight: Dp,
     showBarLedge: Boolean
 ) {
-    val holoAnim = rememberInfiniteTransition(label = "jCoreHolo")
+    val holoAnim = rememberInfiniteTransition(label = "jarvisAtom")
 
     val calmWaveState = holoAnim.animateFloat(
         initialValue = 0f,
@@ -401,47 +402,70 @@ private fun BoxScope.JCoreHologramStage(
             animation = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "jCoreCalm"
+        label = "jarvisCalm"
     )
 
     val alertWaveState = holoAnim.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1700, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "jCoreAlert"
+        label = "jarvisAlert"
     )
 
     val speakSpectrumState = holoAnim.animateFloat(
         initialValue = 0f,
         targetValue = 4f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4800, easing = LinearEasing),
+            animation = tween(durationMillis = 4600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "jCoreSpeakSpectrum"
+        label = "jarvisSpeakSpectrum"
     )
 
-    val orbitDegState = holoAnim.animateFloat(
+    // Continuous electron orbit phase (0..360 deg)
+    val electronPhaseState = holoAnim.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 11000, easing = LinearEasing),
+            animation = tween(durationMillis = 5400, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "jCoreOrbit"
+        label = "jarvisElectronPhase"
+    )
+
+    // Slow 3D orbital-plane precession (actuates all 3 atomic planes smoothly in 3D space)
+    val precessionState = holoAnim.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 16000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "jarvisPrecession"
+    )
+
+    // Dynamic inclination breathing wave so each atomic ring visibly tilts & actuates
+    val tiltWaveState = holoAnim.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 7200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "jarvisTiltActuate"
     )
 
     val floatYState = holoAnim.animateFloat(
-        initialValue = -5f,
-        targetValue = 5f,
+        initialValue = -4f,
+        targetValue = 4f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "jCoreFloat"
+        label = "jarvisFloat"
     )
 
     val rawTargetColor = when {
@@ -457,137 +481,235 @@ private fun BoxScope.JCoreHologramStage(
 
     val activeColor by animateColorAsState(
         targetValue = rawTargetColor,
-        animationSpec = tween(durationMillis = 320),
-        label = "jCoreColor"
+        animationSpec = tween(durationMillis = 300),
+        label = "jarvisColor"
     )
 
     val voiceScaleBoostState = animateFloatAsState(
         targetValue = when {
-            isSpeaking && isVoicePulsePeak -> 1.075f
+            isSpeaking && isVoicePulsePeak -> 1.07f
             isSpeaking -> 1.025f
             isIncomingAlert -> 1.0f + (alertWaveState.value * 0.04f)
             else -> 1.0f + (calmWaveState.value * 0.02f)
         },
         animationSpec = tween(durationMillis = 110),
-        label = "jCorePulseScale"
+        label = "jarvisPulseScale"
     )
 
-    val bottomPad = if (showBarLedge) 42.dp else 10.dp
+    // Single shared square container — padding applied OUTSIDE size() so the orb and all 3 atomic rings
+    // share the EXACT same geometric center (0.5f, 0.5f) on EVERY page (Bar, No-Snitch, Daily, Alarm)!
+    val bottomPad = if (showBarLedge) 42.dp else 4.dp
+    val atomBoxSize = (stageHeight - bottomPad).coerceAtLeast(140.dp)
 
-    // Combined ambient halo + orbiting 3D code rings & nodes drawn cleanly in a single GPU Canvas pass
-    Canvas(
+    Box(
         modifier = Modifier
-            .size(stageHeight * 0.94f)
             .align(Alignment.BottomCenter)
             .padding(bottom = bottomPad)
+            .size(atomBoxSize)
             .graphicsLayer {
                 translationY = floatYState.value * density
-            }
+            },
+        contentAlignment = Alignment.Center
     ) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val scale = voiceScaleBoostState.value
-        val baseR = size.minDimension * 0.37f * scale
-        val haloAlpha = when {
-            isIncomingAlert -> 0.24f + alertWaveState.value * 0.34f
-            isSpeaking && isVoicePulsePeak -> 0.50f
-            isSpeaking -> 0.34f
-            else -> 0.20f + calmWaveState.value * 0.20f
-        }
-
-        // Volumetric halo
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    activeColor.copy(alpha = haloAlpha),
-                    activeColor.copy(alpha = haloAlpha * 0.28f),
-                    Color.Transparent
-                ),
-                center = center,
-                radius = size.minDimension * 0.5f
-            ),
-            radius = size.minDimension * 0.5f,
-            center = center
-        )
-
-        // Outer & inner orbital telemetry rings
-        drawCircle(
-            color = activeColor.copy(alpha = 0.28f),
-            radius = baseR * 1.18f,
-            center = center,
-            style = Stroke(width = 1.6.dp.toPx())
-        )
-        drawCircle(
-            color = activeColor.copy(alpha = 0.42f),
-            radius = baseR * 0.92f,
-            center = center,
-            style = Stroke(width = 2.dp.toPx())
-        )
-
-        val orbitDeg = orbitDegState.value
-        val nodeR = (if (isSpeaking && isVoicePulsePeak) 4.2f else 3.0f).dp.toPx()
-        val tetherStroke = 1.4.dp.toPx()
-        val nodeCount = 12
-        for (i in 0 until nodeCount) {
-            val angleRad = ((orbitDeg + i * (360f / nodeCount)) * PI / 180.0)
-            val ringScale = if (i % 2 == 0) 1.16f else 0.96f
-            val rx = baseR * ringScale
-            val ry = baseR * ringScale * (if (i % 3 == 0) 0.62f else 0.92f)
-            val px = center.x + (cos(angleRad) * rx).toFloat()
-            val py = center.y + (sin(angleRad) * ry).toFloat()
+        // PASS 1 (BEHIND ORB): Volumetric halo + rear halves (z < 0) of all 3 actuating atomic orbitals
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val scale = voiceScaleBoostState.value
+            val haloAlpha = when {
+                isIncomingAlert -> 0.24f + alertWaveState.value * 0.34f
+                isSpeaking && isVoicePulsePeak -> 0.48f
+                isSpeaking -> 0.32f
+                else -> 0.20f + calmWaveState.value * 0.18f
+            }
 
             drawCircle(
-                color = activeColor.copy(alpha = 0.85f),
-                radius = nodeR,
-                center = Offset(px, py)
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        activeColor.copy(alpha = haloAlpha),
+                        activeColor.copy(alpha = haloAlpha * 0.25f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = size.minDimension * 0.48f
+                ),
+                radius = size.minDimension * 0.48f,
+                center = center
             )
-            if (i % 3 == 0) {
-                val ix = center.x + (cos(angleRad) * rx * 0.68f).toFloat()
-                val iy = center.y + (sin(angleRad) * ry * 0.68f).toFloat()
-                drawLine(
-                    color = activeColor.copy(alpha = 0.35f),
-                    start = Offset(ix, iy),
-                    end = Offset(px, py),
-                    strokeWidth = tetherStroke
-                )
-            }
+
+            drawAtomicOrbitalsPass(
+                center = center,
+                orbitRadius = size.minDimension * 0.435f * scale,
+                color = activeColor,
+                electronPhaseDeg = electronPhaseState.value,
+                precessionDeg = precessionState.value,
+                tiltWaveRad = tiltWaveState.value,
+                isSpeaking = isSpeaking,
+                isVoicePulsePeak = isVoicePulsePeak,
+                drawFrontHalf = false
+            )
+        }
+
+        // PASS 2 (CENTER NUCLEUS): Exact-centered Jarvis holographic sphere
+        Image(
+            painter = painterResource(id = poseDrawable),
+            contentDescription = "Jarvis Atomic Hologram Core",
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(activeColor.copy(alpha = 0.66f), BlendMode.SrcAtop),
+            modifier = Modifier
+                .fillMaxSize(0.76f)
+                .align(Alignment.Center)
+                .graphicsLayer {
+                    val s = voiceScaleBoostState.value
+                    scaleX = s
+                    scaleY = s
+                    rotationZ = (precessionState.value * 0.25f) % 360f
+                }
+        )
+
+        Image(
+            painter = painterResource(id = poseDrawable),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize(0.76f)
+                .align(Alignment.Center)
+                .graphicsLayer {
+                    val s = voiceScaleBoostState.value
+                    scaleX = s
+                    scaleY = s
+                    rotationZ = (precessionState.value * 0.25f) % 360f
+                    alpha = if (isIncomingAlert) 0.28f else 0.44f
+                }
+        )
+
+        // PASS 3 (IN FRONT OF ORB): Front halves (z >= 0) of all 3 atomic orbitals + glowing electrons
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val scale = voiceScaleBoostState.value
+
+            drawAtomicOrbitalsPass(
+                center = center,
+                orbitRadius = size.minDimension * 0.435f * scale,
+                color = activeColor,
+                electronPhaseDeg = electronPhaseState.value,
+                precessionDeg = precessionState.value,
+                tiltWaveRad = tiltWaveState.value,
+                isSpeaking = isSpeaking,
+                isVoicePulsePeak = isVoicePulsePeak,
+                drawFrontHalf = true
+            )
         }
     }
+}
 
-    // Floating 3D Photorealistic Holographic Core tinted dynamically to active pulse color
-    Image(
-        painter = painterResource(id = poseDrawable),
-        contentDescription = "J-Core Floating Code Matrix",
-        contentScale = ContentScale.Fit,
-        colorFilter = ColorFilter.tint(activeColor.copy(alpha = 0.68f), BlendMode.SrcAtop),
-        modifier = Modifier
-            .fillMaxHeight(0.84f)
-            .align(Alignment.BottomCenter)
-            .padding(bottom = bottomPad)
-            .graphicsLayer {
-                translationY = floatYState.value * density
-                val s = voiceScaleBoostState.value
-                scaleX = s
-                scaleY = s
-                rotationZ = (orbitDegState.value * 0.08f) % 360f
-            }
-    )
+/**
+ * Renders 3 true 3D-tilted atomic electron orbitals (0 deg, 60 deg, 120 deg planes) that actuate,
+ * tilt-breathe, and precess around [center]. Split cleanly into back (z < 0) and front (z >= 0)
+ * passes so the orbitals wrap in genuine 3D around the centered Jarvis sphere.
+ */
+private fun DrawScope.drawAtomicOrbitalsPass(
+    center: Offset,
+    orbitRadius: Float,
+    color: Color,
+    electronPhaseDeg: Float,
+    precessionDeg: Float,
+    tiltWaveRad: Float,
+    isSpeaking: Boolean,
+    isVoicePulsePeak: Boolean,
+    drawFrontHalf: Boolean
+) {
+    val segments = 56
+    val stepRad = (2.0 * PI / segments).toFloat()
+    val strokePx = (if (drawFrontHalf) 1.9f else 1.25f).dp.toPx()
+    val baseNodePx = (if (isSpeaking && isVoicePulsePeak) 4.0f else 3.1f).dp.toPx()
 
-    // Crisp un-tinted inner highlight pass preserving volumetric neural filaments
-    Image(
-        painter = painterResource(id = poseDrawable),
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
-        modifier = Modifier
-            .fillMaxHeight(0.84f)
-            .align(Alignment.BottomCenter)
-            .padding(bottom = bottomPad)
-            .graphicsLayer {
-                translationY = floatYState.value * density
-                val s = voiceScaleBoostState.value
-                scaleX = s
-                scaleY = s
-                rotationZ = (orbitDegState.value * 0.08f) % 360f
-                alpha = if (isIncomingAlert) 0.28f else 0.44f
+    // 3 classic intersecting atomic orbital shells with distinct speeds & 3D tilt actuation
+    for (ringIdx in 0 until 3) {
+        val baseAzimuthDeg = ringIdx * 60f + precessionDeg * (if (ringIdx == 1) -0.5f else 0.5f)
+        val azimuthRad = (baseAzimuthDeg * PI / 180.0).toFloat()
+        val cosAz = cos(azimuthRad)
+        val sinAz = sin(azimuthRad)
+
+        // Actuate inclination tilt smoothly between ~56 deg and ~76 deg so orbitals breathe like a live atom
+        val actuateOffset = sin(tiltWaveRad + ringIdx * 2.094f) * 11f
+        val incRad = ((66f + actuateOffset) * PI / 180.0).toFloat()
+        val cosInc = cos(incRad)
+        val sinInc = sin(incRad)
+
+        val ringR = orbitRadius * (1.0f + (ringIdx - 1) * 0.045f)
+
+        // Draw segmented 3D orbital curve, filtering strictly to back (z < 0) or front (z >= 0)
+        for (s in 0 until segments) {
+            val a0 = s * stepRad
+            val a1 = (s + 1) * stepRad
+
+            val lx0 = ringR * cos(a0)
+            val ly0 = ringR * sin(a0) * cosInc
+            val z0 = ringR * sin(a0) * sinInc
+
+            val lx1 = ringR * cos(a1)
+            val ly1 = ringR * sin(a1) * cosInc
+            val z1 = ringR * sin(a1) * sinInc
+
+            val zMid = (z0 + z1) * 0.5f
+            val isFront = zMid >= 0f
+            if (isFront != drawFrontHalf) continue
+
+            val sx0 = center.x + (lx0 * cosAz - ly0 * sinAz)
+            val sy0 = center.y + (lx0 * sinAz + ly0 * cosAz)
+            val sx1 = center.x + (lx1 * cosAz - ly1 * sinAz)
+            val sy1 = center.y + (lx1 * sinAz + ly1 * cosAz)
+
+            val depthNorm = ((zMid / ringR) + 1f) * 0.5f // 0 = far back, 1 = close front
+            val segAlpha = if (drawFrontHalf) {
+                0.38f + depthNorm * 0.44f
+            } else {
+                0.14f + depthNorm * 0.20f
             }
-    )
+
+            drawLine(
+                color = color.copy(alpha = segAlpha),
+                start = Offset(sx0, sy0),
+                end = Offset(sx1, sy1),
+                strokeWidth = strokePx,
+                cap = StrokeCap.Round
+            )
+        }
+
+        // Draw 2 opposite electrons orbiting smoothly along this 3D shell
+        val speedMul = when (ringIdx) {
+            0 -> 1f
+            1 -> -1.35f
+            else -> 1.7f
+        }
+        val phaseShift = ringIdx * 42f
+        for (e in 0 until 2) {
+            val eDeg = electronPhaseDeg * speedMul + phaseShift + e * 180f
+            val eRad = (eDeg * PI / 180.0).toFloat()
+            val lx = ringR * cos(eRad)
+            val ly = ringR * sin(eRad) * cosInc
+            val ez = ringR * sin(eRad) * sinInc
+
+            val isFront = ez >= 0f
+            if (isFront != drawFrontHalf) continue
+
+            val px = center.x + (lx * cosAz - ly * sinAz)
+            val py = center.y + (lx * sinAz + ly * cosAz)
+            val depthNorm = ((ez / ringR) + 1f) * 0.5f
+            val rElectron = baseNodePx * (0.72f + depthNorm * 0.46f)
+
+            // Soft outer glow halo around electron
+            drawCircle(
+                color = color.copy(alpha = if (drawFrontHalf) 0.36f else 0.16f),
+                radius = rElectron * 2.2f,
+                center = Offset(px, py)
+            )
+            // Bright electron core
+            drawCircle(
+                color = color.copy(alpha = if (drawFrontHalf) 0.96f else 0.45f),
+                radius = rElectron,
+                center = Offset(px, py)
+            )
+        }
+    }
 }

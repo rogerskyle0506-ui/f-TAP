@@ -132,12 +132,12 @@ object ReplyCombinerCore {
     )
 
     private val SKATER_BULLET_INTROS = listOf(
-        "El Skater guarding the bar, man.",
-        "Yo, El Skater took over the phone for the night.",
-        "Ay caramba, El Skater is running the bouncer desk right now.",
-        "Heads up, El Skater kicked this phone into sleep mode.",
-        "Cowabunga, El Skater holding down the inbox till sunrise.",
-        "Whoa there, El Skater on duty behind the oak rail."
+        "Bart guarding the bar, man.",
+        "Yo, Bart took over the phone for the night.",
+        "Ay caramba, Bart is running the bouncer desk right now.",
+        "Heads up, Bart kicked this phone into sleep mode.",
+        "Cowabunga, Bart holding down the inbox till sunrise.",
+        "Whoa there, Bart on duty behind the oak rail."
     )
     private val SKATER_BULLET_CLOSERS = listOf(
         "Dont have a cow, they will text back tomorrow.",
@@ -166,12 +166,12 @@ object ReplyCombinerCore {
     )
 
     private val JCORE_BULLET_INTROS = listOf(
-        "J-Core automated butler speaking.",
-        "Good evening. J-Core has assumed control of incoming communications.",
-        "Perimeter notice from J-Core behind the bar.",
-        "Pardon the interruption. J-Core is managing the owner's inbox tonight.",
-        "J-Core telemetry desk online and guarding this handset.",
-        "Automated concierge J-Core reporting from Last Call duty."
+        "Jarvis automated butler speaking.",
+        "Good evening. Jarvis has assumed control of incoming communications.",
+        "Perimeter notice from Jarvis behind the bar.",
+        "Pardon the interruption. Jarvis is managing the owner's inbox tonight.",
+        "Jarvis telemetry desk online and guarding this handset.",
+        "Automated concierge Jarvis reporting from Last Call duty."
     )
     private val JCORE_BULLET_CLOSERS = listOf(
         "The owner is offline under perimeter shield protocol until morning.",
@@ -510,7 +510,7 @@ object ReplyCombinerCore {
                 "$prefix$open $excuse $close"
             }
             BartenderCharacter.J_CORE -> {
-                val open = listOf("Apologies for the brief delay.", "Pardon the interruption.", "Courtesy update from J-Core.")[rng.nextInt(3)]
+                val open = listOf("Apologies for the brief delay.", "Pardon the interruption.", "Courtesy update from Jarvis.")[rng.nextInt(3)]
                 val close = JCORE_BULLET_CLOSERS[rng.nextInt(JCORE_BULLET_CLOSERS.size)]
                 "$prefix$open $excuse $close"
             }

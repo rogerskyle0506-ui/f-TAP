@@ -79,8 +79,8 @@
     },
     el_skater: {
       id: "el_skater",
-      displayName: "El Skater",
-      shortLabel: "Skater",
+      displayName: "Bart",
+      shortLabel: "Bart",
       isClean: false,
       drinkSlide: false,
       defaultQuote: "Ay caramba, tell whoever is blowing up your phone to eat shorts. Bar is closed till sunrise, man.",
@@ -97,8 +97,8 @@
     },
     j_core: {
       id: "j_core",
-      displayName: "J-Core",
-      shortLabel: "J-Core",
+      displayName: "Jarvis",
+      shortLabel: "Jarvis",
       isClean: true,
       drinkSlide: false,
       isHologram: true,

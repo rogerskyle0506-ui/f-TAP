@@ -378,7 +378,7 @@ def build_el_skater() -> dict[str, list[str]]:
     ], 260, 301)
 
     bullet_drunk = expand_blueprints([
-        ("{cp} Hey {target}, El Skater took their phone and {trick}, try again {after}.", {"cp": catchphrases, "trick": skater_tricks, "after": time_after}),
+        ("{cp} Hey {target}, Bart took their phone and {trick}, try again {after}.", {"cp": catchphrases, "trick": skater_tricks, "after": time_after}),
         ("Yo {target}, unless you're looking for {prank}, your buddy's phone is locked {spot} {until}.", {"prank": prank_names, "spot": spots, "until": time_until}),
         ("Eat my shorts {target}, no 2 AM regrets on my ramp! I hid their phone behind {prop}, hit 'em up {after}.", {"prop": bart_props, "after": time_after}),
     ], 130, 302)
@@ -387,7 +387,7 @@ def build_el_skater() -> dict[str, list[str]]:
         ("{cp} Hey {target}, texting about work {spot} is total Principal Skinner energy, wait {until}.", {"cp": catchphrases, "spot": spots, "until": time_until}),
         ("Eat my shorts {target}, nobody's doing office homework tonight while I'm guarding {prop}, check back {after}.", {"prop": bart_props, "after": time_after}),
         ("I didn't do it {target}, nobody saw me mute your work email, try again {after}!", {"after": time_after}),
-        ("Hey {target}, El Skater {trick} so your off-the-clock email sits in detention {until}.", {"trick": skater_tricks, "until": time_until}),
+        ("Hey {target}, Bart {trick} so your off-the-clock email sits in detention {until}.", {"trick": skater_tricks, "until": time_until}),
     ], 130, 303)
 
     bullet_group = expand_blueprints([
@@ -397,7 +397,7 @@ def build_el_skater() -> dict[str, list[str]]:
     ], 130, 304)
 
     bullet_ex = expand_blueprints([
-        ("{cp} Sliding back in at midnight, {target}? El Skater {trick} {spot} so nobody's biting.", {"cp": catchphrases, "trick": skater_tricks, "spot": spots}),
+        ("{cp} Sliding back in at midnight, {target}? Bart {trick} {spot} so nobody's biting.", {"cp": catchphrases, "trick": skater_tricks, "spot": spots}),
         ("Don't have a cow {target}, that chapter is in permanent detention behind {prop}, skate on.", {"prop": bart_props}),
         ("Eat my shorts {target}, unless your name is {prank}, the treehouse ladder stays pulled up {until}.", {"prank": prank_names, "until": time_until}),
     ], 130, 305)
@@ -419,7 +419,7 @@ def build_el_skater() -> dict[str, list[str]]:
     ], 130, 308)
 
     intercept = expand_blueprints([
-        ("{cp} {who} tried sneaking past {spot}, so El Skater {trick}.", {"cp": catchphrases, "spot": spots, "trick": skater_tricks}),
+        ("{cp} {who} tried sneaking past {spot}, so Bart {trick}.", {"cp": catchphrases, "spot": spots, "trick": skater_tricks}),
         ("Busted {who} at the door asking for {prank}, told 'em to eat my shorts {until}.", {"prank": prank_names, "until": time_until}),
         ("Pulled the treehouse ladder up on {who} and hid their ping behind {prop} {until}.", {"prop": bart_props, "until": time_until}),
     ], 110, 309)
@@ -427,7 +427,7 @@ def build_el_skater() -> dict[str, list[str]]:
     dropin = expand_blueprints([
         ("Chaos Score {score}: ay caramba, that text deserves fifty lines on the chalkboard {spot}, wait {until}.", {"spot": spots, "until": time_until}),
         ("Chaos Score {score}: I'd skate straight past this drama with {prop}, check back {after}.", {"prop": bart_props, "after": time_after}),
-        ("Chaos Score {score}: {cp} Don't take the bait {spot}, El Skater already {trick}.", {"cp": catchphrases, "spot": spots, "trick": skater_tricks}),
+        ("Chaos Score {score}: {cp} Don't take the bait {spot}, Bart already {trick}.", {"cp": catchphrases, "spot": spots, "trick": skater_tricks}),
     ], 110, 310)
 
     return {
@@ -675,7 +675,7 @@ def build_j_core() -> dict[str, list[str]]:
     ], 260, 601)
 
     bullet_drunk = expand_blueprints([
-        ("Good evening, {target}. J-Core speaking via {sys}; the owner is resting and shall respond {after}.", {"sys": systems, "after": time_after}),
+        ("Good evening, {target}. Jarvis speaking via {sys}; the owner is resting and shall respond {after}.", {"sys": systems, "after": time_after}),
         ("Pardon the interruption, {target}. Might I recommend a tall glass of water while {sys} holds this handset {until}?", {"sys": systems, "until": time_until}),
         ("Greetings, {target}. Power at 400 percent capacity on {sys}, please try again {after}.", {"sys": systems, "after": time_after}),
     ], 130, 602)
@@ -687,7 +687,7 @@ def build_j_core() -> dict[str, list[str]]:
     ], 130, 603)
 
     bullet_group = expand_blueprints([
-        ("Good evening, {target}. J-Core has muted this lively group channel via {sys} {until}.", {"sys": systems, "until": time_until}),
+        ("Good evening, {target}. Jarvis has muted this lively group channel via {sys} {until}.", {"sys": systems, "until": time_until}),
         ("Greetings to the collective thread and {target}. The owner is offline while {stat}; replies resume {after}.", {"stat": statuses, "after": time_after}),
         ("Pardon the intrusion, {target}. Group telemetry triggered {sys}, so this chat pauses {until}.", {"sys": systems, "until": time_until}),
     ], 130, 604)
@@ -695,7 +695,7 @@ def build_j_core() -> dict[str, list[str]]:
     bullet_ex = expand_blueprints([
         ("Good evening, {target}. Historical diagnostics advise against late-night reunions; {sys} remains sealed {until}.", {"sys": systems, "until": time_until}),
         ("Pardon me, {target}. I wouldn't consider midnight nostalgia a wise maneuver; {sys} stays locked while {stat}.", {"sys": systems, "stat": statuses}),
-        ("Advisory for {target}: J-Core calculated zero strategic value in reopening this thread tonight.", {"sys": systems}),
+        ("Advisory for {target}: Jarvis calculated zero strategic value in reopening this thread tonight.", {"sys": systems}),
     ], 130, 605)
 
     wingman_real = expand_blueprints([

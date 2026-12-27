@@ -1242,6 +1242,7 @@ def forge_bartender_animations():
         if idle_src is None:
             continue
         should_feather = (cid != "j_core")
+        lock_center_only = (cid == "j_core")
         idle_img, ref_anchor = forge_aligned_animation_frame(idle_src, None, is_anchor=True, feather_bottom=should_feather)
         idle_out = ANDROID_DRAWABLE / f"bartender_{cid}_idle.webp"
         idle_img.save(idle_out, format="WEBP", quality=84, method=6)
@@ -1252,7 +1253,7 @@ def forge_bartender_animations():
                 continue
             p_src = find_hero_portrait(cid, pose)
             if p_src is not None:
-                frame_img, _ = forge_aligned_animation_frame(p_src, ref_anchor, is_anchor=False, feather_bottom=should_feather)
+                frame_img, _ = forge_aligned_animation_frame(p_src, ref_anchor, is_anchor=lock_center_only, feather_bottom=should_feather)
             else:
                 frame_img = idle_img
             out_path = ANDROID_DRAWABLE / f"bartender_{cid}_{pose}.webp"

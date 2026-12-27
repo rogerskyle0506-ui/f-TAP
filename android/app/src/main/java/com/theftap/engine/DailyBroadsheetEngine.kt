@@ -405,9 +405,9 @@ object DailyBroadsheetEngine {
             BartenderCharacter.ORANGE_BARRON -> "Good morning, folks, F Tap Daily here, believe me."
             BartenderCharacter.DONUT_DAD -> "Morning buddy, Sector 7G Dad with your F Tap Daily."
             BartenderCharacter.SLIM_LYRICIST -> "Mic check, 8-Mile Slim with your morning F Tap Daily."
-            BartenderCharacter.EL_SKATER -> "Yo, El Skater here with your F Tap Daily, man."
+            BartenderCharacter.EL_SKATER -> "Yo, Bart here with your F Tap Daily, man."
             BartenderCharacter.B_MODE -> "Beep boop, good morning friend, B-Mode here with F Tap Daily."
-            BartenderCharacter.J_CORE -> "Good morning, sir. J-Core reporting with your F Tap Daily briefing."
+            BartenderCharacter.J_CORE -> "Good morning, sir. Jarvis reporting with your F Tap Daily briefing."
         }
         val body = if (chaos.blockedCount == 0) {
             "Zero texts blocked, Bar Credit Score is ${chaos.barCreditScore}."

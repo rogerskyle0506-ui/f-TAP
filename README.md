@@ -35,9 +35,9 @@ Switch bartenders anytime from **The Bar**. Every character includes lip-synced 
 | **The Orange Barron** | **Exclusive Speech Pack** | Isolated hyperbolic speech engine with over a million unique roasts, excuses, and reactions. |
 | **Sector 7G Dad** | Donut-fueled inspector | Goofy blue-collar safety inspector guarding your tab between pink frosted donuts. |
 | **8-Mile Slim** | Rapid-fire lyricist | Sharp-tongued battle-rap bouncer shutting down 2 AM drama on the mic. |
-| **El Skater** | Street prankster | Cheeky skateboard-carrying prankster kicking late-night texts to the curb. |
+| **Bart** | Street prankster | Cheeky skateboard-carrying prankster kicking late-night texts to the curb. |
 | **B-Mode** | **Clean Mode (PG)** | Cozy retro handheld arcade buddy with animated pixel talking screen. |
-| **J-Core** | **Clean Mode (PG) • Live Hologram** | Refined British holographic butler rendered as a live 60 FPS pulsing 3D code matrix (emerald/aqua all-clear, crimson alert pulse, multi-color speech sync). |
+| **Jarvis** | **Clean Mode (PG) • Live Hologram** | Refined British holographic butler rendered as a live 60 FPS pulsing 3D code matrix (emerald/aqua all-clear, crimson alert pulse, multi-color speech sync). |
 
 ### 1-to-50 Re-Offender Escalation & Smart Auto-Replies
 - **Intent-Aware Repeat Detection:** Recognizes whether a repeat texter is bantering with the bartender or ignoring the bot and still trying to reach you, responding differently in character.
@@ -51,9 +51,9 @@ Powered by an embedded **`sherpa-onnx`** neural voice engine with sentence-by-se
 - `GeorgeCarlinVoice.zip` — **George Carlin** (optional for Unfiltered, Executive, Holy One & Chill)
 - `DonutDadVoice.zip` — **Sector 7G Dad**
 - `SlimLyricistVoice.zip` — **8-Mile Slim**
-- `ElSkaterVoice.zip` — **El Skater**
+- `ElSkaterVoice.zip` — **Bart**
 - `BModeVoice.zip` — **B-Mode**
-- `JCoreVoice.zip` — **J-Core**
+- `JCoreVoice.zip` — **Jarvis**
 
 ### Total-Silence Last Call, Red Rope, Sobriety Alarm & The F-Tap Daily
 - **Total-Silence Last Call & Call Blocker:** Engages Android Do Not Disturb, silently rejects non-VIP calls, and keeps a quiet status card on your lock screen.
