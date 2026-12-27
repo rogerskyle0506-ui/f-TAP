@@ -1441,7 +1441,7 @@ def main():
     forge_bartender_animations()
 
     # Sync / regenerate all 11 dedicated 1,200+ line character catchphrase libraries
-    char_lib_script = ROOT / "shared" / "scripts" / "build_character_libraries.py"
+    char_lib_script = REPO_ROOT / "shared" / "scripts" / "build_character_libraries.py"
     if char_lib_script.exists():
         import importlib.util
         spec = importlib.util.spec_from_file_location("build_character_libraries", str(char_lib_script))
